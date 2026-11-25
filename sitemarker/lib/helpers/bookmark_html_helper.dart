@@ -94,8 +94,9 @@ class BookmarkHtmlHelper {
         ).firstMatch(attrs);
         final url = urlMatch?.group(2)?.trim() ?? '';
 
-        if (url.isEmpty || (!url.startsWith('http') && !url.startsWith('ftp')))
+        if (url.isEmpty || (!url.startsWith('http') && !url.startsWith('ftp'))) {
           continue;
+        }
 
         // Extract ADD_DATE (Unix Timestamp)
         DateTime? dateAdded;
