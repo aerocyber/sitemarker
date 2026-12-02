@@ -1,0 +1,47 @@
+.sl-markdown-content .sm-feature-section {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem 2.5rem;
+    align-items: center;
+    margin-block: 2.5rem;
+}
+
+@media (min-width: 56rem) {
+    .sl-markdown-content .sm-feature-section {
+        grid-template-columns: 1fr 1.15fr;
+    }
+
+    .sl-markdown-content .sm-feature-section.sm-feature-reverse .sm-feature-copy {
+        order: 2;
+    }
+
+    .sl-markdown-content .sm-feature-section.sm-feature-reverse .sm-feature-media {
+        order: 1;
+    }
+}
+
+.sl-markdown-content .sm-feature-copy h2 {
+    margin-top: 0;
+    margin-bottom: 0.65rem;
+}
+
+.sl-markdown-content .sm-feature-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background-color: var(--sl-color-black);
+}
+
+.sl-markdown-content .sm-features-cta {
+    margin-top: 3rem;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.6rem;
+    background-color: var(--sl-color-black);
+}
+
+.sl-markdown-content .sm-features-cta h2 {
+    margin-top: 0; }

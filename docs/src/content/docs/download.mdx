@@ -1,0 +1,180 @@
+---
+title: Download Sitemarker
+description: Download Sitemarker 4.0.0 packages for Windows, Linux, Android, and Web—or use the PWA on Apple platforms.
+template: splash
+---
+
+import { Tabs, TabItem, LinkButton, Aside } from '@astrojs/starlight/components';
+
+Download Sitemarker `4.0.0` assets directly below. Need setup steps, importing bookmarks, or post-install workflows? Head to [Get Started](/getting-started/).
+
+<Tabs syncKey="os">
+  <TabItem label="Windows">
+    ### Windows (x64)
+
+    Grab the installer or portable archive directly:
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker-4.0.0-windows-x64-setup.exe" variant="primary">
+      Download EXE Installer
+    </LinkButton>
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker-4.0.0-windows-x64.zip" variant="secondary">
+      Download Portable ZIP
+    </LinkButton>
+  </TabItem>
+
+  <TabItem label="Linux">
+    ### Linux
+
+    Choose a package format or direct release asset below.
+
+    #### Snap
+    Built on `core24` with GNOME extension support (`amd64` and `arm64`):
+
+    ```bash
+    snap install sitemarker
+    ```
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker_4.0.0_amd64.snap" variant="secondary">
+      Download Snap (.snap)
+    </LinkButton>
+
+    #### Flatpak
+    Sandboxed Linux desktop package (`io.github.aerocyber.sitemarker`):
+
+    ```bash
+    flatpak install flathub io.github.aerocyber.sitemarker
+    ```
+
+    #### PKGBUILD
+    Arch Linux (`x86_64`) source package (`pkgname=sitemarker`, `pkgver=4.0.0`, `license=('Apache-2.0')`):
+
+    ```bash
+    makepkg -si
+    ```
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/PKGBUILD" variant="secondary">
+      Download PKGBUILD
+    </LinkButton>
+
+    #### DEB File
+    Debian/Ubuntu binary package (`sitemarker_4.0.0-1_amd64.deb`):
+
+    ```bash
+    sudo dpkg -i sitemarker_4.0.0-1_amd64.deb
+    ```
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker_4.0.0-1_amd64.deb" variant="secondary">
+      Download DEB (.deb)
+    </LinkButton>
+
+    #### RPM File
+    RPM package (`sitemarker-4.0.0-1.x86_64.rpm`):
+
+    ```bash
+    sudo rpm -i sitemarker-4.0.0-1.x86_64.rpm
+    ```
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker-4.0.0-1.x86_64.rpm" variant="secondary">
+      Download RPM (.rpm)
+    </LinkButton>
+
+    #### Tarball File
+    Compressed Linux bundle archive (`sitemarker-4.0.0-amd64.tar.xz`):
+
+    ```bash
+    tar -xf sitemarker-4.0.0-amd64.tar.xz
+    ```
+
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/sitemarker-4.0.0-amd64.tar.xz" variant="secondary">
+      Download Tarball (.tar.xz)
+    </LinkButton>
+  </TabItem>
+
+  <TabItem label="Android">
+    ### Android
+
+    Install via IzzyOnDroid or download the release APK directly:
+
+    <LinkButton href="https://apt.izzysoft.de/fdroid/index/apk/io.github.aerocyber.sitemarker" variant="primary" target="_blank" rel="noopener noreferrer">
+      Visit IzzyOnDroid page
+    </LinkButton>
+    <LinkButton href="https://github.com/aerocyber/sitemarker/releases/download/v4.0.0/app-release.apk" variant="secondary">
+      Download APK
+    </LinkButton>
+  </TabItem>
+
+  <TabItem label="Web">
+    ### Web
+
+    Use the hosted web app or run your own container with Docker (`ghcr.io/aerocyber/sitemarker-web:latest`, exposed on `8080:80`):
+
+    <LinkButton href="https://sitemarker.app" variant="primary" target="_blank" rel="noopener noreferrer">
+      Visit hosted
+    </LinkButton>
+    <LinkButton href="/getting-started/#self-hosting" variant="secondary">
+      Self-hosting
+    </LinkButton>
+
+    ```bash
+    docker compose up -d
+    ```
+  </TabItem>
+
+  <TabItem label="Apple">
+    ### macOS &amp; iOS
+
+    <Aside type="caution" title="macOS and iOS are not supported">
+      Native builds are not available for macOS or iOS. Open the **Web** version in your browser and install it as a **PWA** (Progressive Web App) instead.
+    </Aside>
+  </TabItem>
+</Tabs>
+
+<script is:inline set:html={`
+  (() => {
+    const storageKey = 'starlight-synced-tabs__os';
+    if (localStorage.getItem(storageKey)) return;
+
+    const ua = navigator.userAgent || '';
+    const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+    const combined = (platform + ' ' + ua).toLowerCase();
+
+    let targetLabel = null;
+    if (combined.includes('android')) {
+      targetLabel = 'android';
+    } else if (
+      combined.includes('iphone') ||
+      combined.includes('ipad') ||
+      combined.includes('ipod') ||
+      combined.includes('mac')
+    ) {
+      targetLabel = 'apple';
+    } else if (combined.includes('win')) {
+      targetLabel = 'windows';
+    } else if (combined.includes('linux') || combined.includes('x11')) {
+      targetLabel = 'linux';
+    }
+
+    if (!targetLabel) return;
+
+    const activateTab = () => {
+      const tabs = Array.from(document.querySelectorAll('starlight-tabs [role="tab"]'));
+      const match = tabs.find((tab) =>
+        (tab.textContent || '').trim().toLowerCase().includes(targetLabel)
+      );
+      if (!match) return;
+
+      match.focus();
+      match.click();
+    };
+
+    if (window.customElements && typeof window.customElements.whenDefined === 'function') {
+      window.customElements.whenDefined('starlight-tabs').then(() => {
+        requestAnimationFrame(activateTab);
+      });
+    } else if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', activateTab, { once: true });
+    } else {
+      activateTab();
+    }
+  })();
+`} />

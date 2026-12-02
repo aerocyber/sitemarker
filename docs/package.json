@@ -1,0 +1,23 @@
+{
+  "name": "docs",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.13",
+    "astro-icon": "^1.2.0",
+    "sharp": "^0.35.3",
+    "starlight-scroll-to-top": "^2.0.0"
+  },
+  "devDependencies": {
+    "@iconify-json/material-symbols": "^1.2.101",
+    "@iconify-json/mdi": "^1.2.3"
+  }
+}
