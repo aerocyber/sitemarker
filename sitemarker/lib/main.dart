@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:sitemarker/core/db/sm_db.dart';
 import 'package:sitemarker/core/logging/logger.dart';
+import 'package:sitemarker/core/providers/settings_provider.dart';
 import 'package:sitemarker/core/repos/folders_repo.dart';
 import 'package:sitemarker/core/repos/records_repo.dart';
 import 'package:sitemarker/core/repos/tags_repo.dart';
@@ -14,15 +15,19 @@ import 'package:sitemarker/router.dart';
 
 import 'package:toastification/toastification.dart';
 
-Future<LogLevel> _loadUserLogLevel() async {
-  // TODO: Update to read value from settings saved files/shared_preferences
-  Future.delayed(Duration(seconds: 10));
-  return LogLevel.debug;
-}
-
 void main() async {
   // Required for asynchronous DB and platform channel setup
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Setup settings provider
+  final settingsProvider = await SettingsProvider.init();
+  await LogManager.instance.initialize(settingsProvider.logLevel);
+
+  // Hook Flutter errors
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    LogManager.instance.log(LogLevel.error, details.toString());
+  };
 
   final database = SitemarkerDB();
 
@@ -35,15 +40,6 @@ void main() async {
   final recordsRepo = RecordsRepository(recordsDao, folderDao);
   final tagsRepo = TagsRepository(tagsDao, tagMappingDao);
 
-  final userLogLevel = await _loadUserLogLevel();
-  await LogManager.instance.initialize(userLogLevel);
-
-  // Hook Flutter errors
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    LogManager.instance.log(LogLevel.error, details.toString());
-  };
-
   runApp(
     MultiProvider(
       providers: [
@@ -54,6 +50,7 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => TagsProvider(tagsRepo)..loadTags(),
         ),
+        ChangeNotifierProvider.value(value: settingsProvider),
       ],
       child: const SitemarkerApp(),
     ),
@@ -65,6 +62,10 @@ class SitemarkerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = context.select<SettingsProvider, ThemeMode>(
+      (settings) => settings.themeMode,
+    );
+
     final lightScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFFD0BCFF),
       brightness: Brightness.light,
@@ -79,7 +80,7 @@ class SitemarkerApp extends StatelessWidget {
       title: 'Sitemarker',
 
       // TODO: Make thememode respect user preference through settings (shared pref)
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
 
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFFD0BCFF),
