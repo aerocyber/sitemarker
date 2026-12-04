@@ -42,6 +42,8 @@ dependencies:
   uuid: ^4.6.0
   toml: ^0.18.0
   shared_preferences: ^2.5.6
+  jni: ^1.2.1
+  jni_flutter: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +54,7 @@ dev_dependencies:
   rps: ^0.10.1
   remove_from_coverage: ^2.0.0
   drift_dev: ^2.35.0
+  jnigen: ^1.1.1
 
 flutter:
   uses-material-design: true

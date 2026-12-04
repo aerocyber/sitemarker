@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:sitemarker/core/logging/logger.dart';
 import 'package:sitemarker/core/providers/folders_provider.dart';
 import 'package:sitemarker/core/providers/records_provider.dart';
 import 'package:sitemarker/ui/components/add_options_sheet.dart';
+import 'package:sitemarker/ui/components/create_record_sheet.dart';
 import 'package:sitemarker/ui/components/search_bottom_sheet.dart';
+
+// Dart Interops for android share intents
+import 'package:sitemarker/core/platform/share_intent.dart';
 
 class HomeScreen extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -17,16 +22,70 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int currentFolderId = 1;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
 
+    // Handles warm resumes when Sitemarker is already running
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _handleShareIntent();
+        });
+      },
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Assuming 1 is your root folder ID
       context.read<FoldersProvider>().loadRootFolders();
       context.read<RecordsProvider>().loadRecordsByFolder(1);
+
+      // Handles cold starts launched directly from Android's share sheet
+      _handleShareIntent();
     });
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  void _handleShareIntent() {
+    final result = consumeAndroidShareIntent();
+    debugPrint('>>> SHARE RESULT: $result');
+    if (result == null || !mounted) return;
+
+    switch (result) {
+      case SharedUrl(:final uri):
+        debugPrint('>>> OPENING SHEET FOR: $uri');
+        showCreateRecordDialog(
+          context,
+          folderId: currentFolderId,
+          initialUrl: uri.toString(),
+        ).catchError((Object e, StackTrace st) {
+          debugPrint('>>> SHEET ERROR: $e\n$st');
+        });
+      case InvalidSharePayload(:final rawText):
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Invalid Share'),
+            content: Text(
+              'Sitemarker only accepts a single URL when sharing.\n\n'
+              'Received:\n$rawText',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+    }
   }
 
   @override

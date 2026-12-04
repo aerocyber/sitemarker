@@ -15,12 +15,13 @@ import 'package:sitemarker/helpers/helpers_data_integrity.dart';
 Future<void> showCreateRecordDialog(
   BuildContext context, {
   int folderId = 1,
+  String? initialUrl,
 }) async {
   final parentTheme = Theme.of(context);
 
   await showModalBottomSheet<void>(
     context: context,
-    useRootNavigator: false,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: parentTheme.colorScheme.surface,
     showDragHandle: true,
@@ -29,15 +30,16 @@ Future<void> showCreateRecordDialog(
     ),
     builder: (dialogContext) => Theme(
       data: parentTheme,
-      child: CreateRecordSheet(folderId: folderId),
+      child: CreateRecordSheet(folderId: folderId, initialUrl: initialUrl),
     ),
   );
 }
 
 class CreateRecordSheet extends StatefulWidget {
   final int folderId;
+  final String? initialUrl;
 
-  const CreateRecordSheet({super.key, this.folderId = 1});
+  const CreateRecordSheet({super.key, this.folderId = 1, this.initialUrl});
 
   @override
   State<CreateRecordSheet> createState() => _CreateRecordSheetState();
@@ -52,6 +54,14 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
   final List<SmTag> _selectedTags = [];
 
   bool _isFetchingTitle = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialUrl != null) {
+      _urlController.text = widget.initialUrl!;
+    }
+  }
 
   @override
   void dispose() {
