@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:sitemarker/core/logging/logger.dart';
 import 'package:sitemarker/core/providers/folders_provider.dart';
 import 'package:sitemarker/core/providers/records_provider.dart';
 import 'package:sitemarker/ui/components/add_options_sheet.dart';
@@ -55,18 +54,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _handleShareIntent() {
     final result = consumeAndroidShareIntent();
-    debugPrint('>>> SHARE RESULT: $result');
     if (result == null || !mounted) return;
 
     switch (result) {
       case SharedUrl(:final uri):
-        debugPrint('>>> OPENING SHEET FOR: $uri');
         showCreateRecordDialog(
           context,
           folderId: currentFolderId,
           initialUrl: uri.toString(),
         ).catchError((Object e, StackTrace st) {
-          debugPrint('>>> SHEET ERROR: $e\n$st');
         });
       case InvalidSharePayload(:final rawText):
         showDialog<void>(
