@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:sitemarker/ui/screens/home_screen.dart';
 import 'package:sitemarker/ui/screens/profile_screen.dart';
@@ -91,6 +92,19 @@ final appRouter = GoRouter(
           },
         ),
       ],
+    ),
+
+    GoRoute(
+      path: '/licenses',
+      builder: (context, state) {
+        final info = state.extra as PackageInfo?;
+        return LicensePage(
+          applicationName: info?.appName ?? 'Sitemarker',
+          applicationVersion: info != null
+              ? '${info.version}+${info.buildNumber}'
+              : null,
+        );
+      },
     ),
 
     GoRoute(

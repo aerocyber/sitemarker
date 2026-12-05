@@ -38,12 +38,14 @@ dependencies:
   toastification: ^3.2.0
   http: ^1.6.0
   html: ^0.15.7
-  crypto: ^3.0.7
+  crypto: ^3.0.8
   uuid: ^4.6.0
   toml: ^0.18.0
   shared_preferences: ^2.5.6
   jni: ^1.2.1
   jni_flutter: ^1.1.0
+  package_info_plus: ^10.2.2
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

@@ -43,6 +43,9 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        Provider<FoldersRepository>.value(value: foldersRepo),
+        Provider<RecordsRepository>.value(value: recordsRepo),
+        Provider<TagsRepository>.value(value: tagsRepo),
         ChangeNotifierProvider(
           create: (_) => FoldersProvider(foldersRepo)..loadRootFolders(),
         ),

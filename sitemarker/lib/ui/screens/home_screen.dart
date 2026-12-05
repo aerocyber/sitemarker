@@ -3,12 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:sitemarker/core/providers/folders_provider.dart';
 import 'package:sitemarker/core/providers/records_provider.dart';
+import 'package:sitemarker/core/providers/settings_provider.dart';
+import 'package:sitemarker/core/util/update_checker.dart';
 import 'package:sitemarker/ui/components/add_options_sheet.dart';
 import 'package:sitemarker/ui/components/create_record_sheet.dart';
 import 'package:sitemarker/ui/components/search_bottom_sheet.dart';
 
 // Dart Interops for android share intents
 import 'package:sitemarker/core/platform/share_intent.dart';
+import 'package:sitemarker/ui/components/update_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -40,6 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
       // Assuming 1 is your root folder ID
       context.read<FoldersProvider>().loadRootFolders();
       context.read<RecordsProvider>().loadRecordsByFolder(1);
+      final checkEnabled = context.read<SettingsProvider>().checkUpdatesOnStart;
+
+      if (checkEnabled) {
+        UpdateChecker.check(currentVersionOverride: '3.0.0').then((result) {
+          if (mounted) {
+            showUpdateResultDialog(context, result, silentIfUpToDate: true);
+          }
+        });
+      }
 
       // Handles cold starts launched directly from Android's share sheet
       _handleShareIntent();
@@ -62,8 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
           context,
           folderId: currentFolderId,
           initialUrl: uri.toString(),
-        ).catchError((Object e, StackTrace st) {
-        });
+        ).catchError((Object e, StackTrace st) {});
       case InvalidSharePayload(:final rawText):
         showDialog<void>(
           context: context,
