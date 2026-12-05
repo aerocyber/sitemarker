@@ -44,6 +44,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return 'Sitemarker-export-$date-$localTime.$extension';
   }
 
+  bool? _isStableBuild(String? rawBuildNumber) {
+    final num = int.tryParse(rawBuildNumber?.trim() ?? '');
+    if (num == null) return null;
+    return num.isEven;
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
     final colorScheme = Theme.of(context).colorScheme;
@@ -406,7 +412,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           builder: (context, snapshot) {
             final info = snapshot.data;
             final versionLabel = info != null
-                ? 'v${info.version} (${info.buildNumber})'
+                ? 'v${info.version}'
+                : 'Loading...';
+            final buildNumberLabel = info != null
+                ? info.buildNumber
                 : 'Loading...';
 
             return Card(
@@ -430,6 +439,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(fontWeight: FontWeight.w500),
                     ),
                     subtitle: Text(versionLabel),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 4.0,
+                    ),
+                    leading: const Icon(Icons.numbers_outlined),
+                    title: const Text(
+                      'Build Number',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    subtitle: Text(buildNumberLabel),
+                    trailing: info != null
+                        ? _ChannelBadge(
+                            isStable: _isStableBuild(info.buildNumber),
+                          )
+                        : null,
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
@@ -657,6 +684,47 @@ class _ExperimentalBadge extends StatelessWidget {
         'Experimental',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: colorScheme.onTertiaryContainer,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelBadge extends StatelessWidget {
+  final bool? isStable;
+
+  const _ChannelBadge({required this.isStable});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final label = switch (isStable) {
+      true => 'Stable',
+      false => 'Dev',
+      null => 'Unknown',
+    };
+    final bgColor = switch (isStable) {
+      true => colorScheme.primaryContainer,
+      false => colorScheme.tertiaryContainer,
+      null => colorScheme.surfaceContainerHighest,
+    };
+    final fgColor = switch (isStable) {
+      true => colorScheme.onPrimaryContainer,
+      false => colorScheme.onTertiaryContainer,
+      null => colorScheme.onSurfaceVariant,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: fgColor,
           fontWeight: FontWeight.w600,
         ),
       ),
