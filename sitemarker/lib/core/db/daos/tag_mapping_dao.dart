@@ -55,4 +55,13 @@ class TagMappingDao extends DatabaseAccessor<SitemarkerDB>
 
     return delete(tagMappings).delete(tagMapping);
   }
+
+  /// Delete mapping for a specific bookmark and tag pair.
+  /// Returns the number of deleted rows (0 if no matching mapping existed).
+  Future<int> deleteMappingByBookmarkAndTag(int bookmarkId, int tagId) {
+    return (delete(tagMappings)..where(
+          (t) => t.bookmarkId.equals(bookmarkId) & t.tagId.equals(tagId),
+        ))
+        .go();
+  }
 }

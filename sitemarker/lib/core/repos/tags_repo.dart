@@ -9,85 +9,78 @@ class TagsRepository {
 
   TagsRepository(this._tagsDao, this._mappingDao);
 
-  /// Get all tags
-  Future<List<SmTag>> getAllTags() async {
-    LogManager.instance.log(LogLevel.debug, '[TAGS REPO]: Fetching all tags');
+  Future<T> _guard<T>(String action, Future<T> Function() run) async {
     try {
-      return await _tagsDao.getAllTags;
+      return await run();
     } catch (e, stack) {
       LogManager.instance.log(
         LogLevel.error,
-        '[TAGS REPO]: Failed to fetch tags: $e\n$stack',
+        '[TAGS REPO]: $action: $e\n$stack',
       );
       rethrow;
     }
   }
 
+  /// Get all tags
+  Future<List<SmTag>> getAllTags() {
+    LogManager.instance.log(LogLevel.debug, '[TAGS REPO]: Fetching all tags');
+    return _guard('Failed to fetch tags', () => _tagsDao.getAllTags);
+  }
+
   /// Create a new tag
-  Future<int> createTag(String name) async {
+  Future<int> createTag(String name) {
     LogManager.instance.log(
       LogLevel.debug,
       '[TAGS REPO]: Creating new tag: $name',
     );
-    try {
-      return await _tagsDao.addNewTag(name);
-    } catch (e, stack) {
-      LogManager.instance.log(
-        LogLevel.error,
-        '[TAGS REPO]: Failed to create tag $name: $e\n$stack',
-      );
-      rethrow;
-    }
+    return _guard('Failed to create tag $name', () => _tagsDao.addNewTag(name));
   }
 
   /// Rename an existing tag
-  Future<bool> renameTag(int tagId, String newName) async {
+  Future<bool> renameTag(int tagId, String newName) {
     LogManager.instance.log(
       LogLevel.debug,
       '[TAGS REPO]: Renaming tag $tagId to $newName',
     );
-    try {
-      return await _tagsDao.updateTag(tagId, newName);
-    } catch (e, stack) {
-      LogManager.instance.log(
-        LogLevel.error,
-        '[TAGS REPO]: Failed to update tag $tagId: $e\n$stack',
-      );
-      rethrow;
-    }
+    return _guard(
+      'Failed to update tag $tagId',
+      () => _tagsDao.updateTag(tagId, newName),
+    );
   }
 
   /// Attach a tag to a bookmark record
-  Future<int> attachTagToRecord(int tagId, int bookmarkId) async {
+  Future<int> attachTagToRecord(int tagId, int bookmarkId) {
     LogManager.instance.log(
       LogLevel.debug,
       '[TAGS REPO]: Mapping tag $tagId to bookmark $bookmarkId',
     );
-    try {
-      return await _mappingDao.createMapping(tagId, bookmarkId);
-    } catch (e, stack) {
-      LogManager.instance.log(
-        LogLevel.error,
-        '[TAGS REPO]: Failed mapping tag to bookmark: $e\n$stack',
-      );
-      rethrow;
-    }
+    return _guard(
+      'Failed mapping tag $tagId to bookmark $bookmarkId',
+      () => _mappingDao.createMapping(tagId, bookmarkId),
+    );
   }
 
-  /// Remove a tag-to-bookmark mapping
-  Future<int> removeMapping(int mappingId) async {
+  /// Remove a tag-to-bookmark mapping by mapping ID
+  Future<int> removeMapping(int mappingId) {
     LogManager.instance.log(
       LogLevel.debug,
       '[TAGS REPO]: Removing tag mapping ID: $mappingId',
     );
-    try {
-      return await _mappingDao.deleteMapping(mappingId);
-    } catch (e, stack) {
-      LogManager.instance.log(
-        LogLevel.error,
-        '[TAGS REPO]: Failed deleting mapping $mappingId: $e\n$stack',
-      );
-      rethrow;
-    }
+    return _guard(
+      'Failed deleting mapping $mappingId',
+      () => _mappingDao.deleteMapping(mappingId),
+    );
+  }
+
+  /// Remove a tag-to-bookmark mapping by bookmark ID and tag ID
+  Future<int> removeMappingByBookmarkAndTag(int bookmarkId, int tagId) {
+    LogManager.instance.log(
+      LogLevel.debug,
+      '[TAGS REPO]: Removing tag mapping for bookmark $bookmarkId and tag $tagId',
+    );
+    return _guard(
+      'Failed deleting mapping for bookmark $bookmarkId, tag $tagId',
+      () => _mappingDao.deleteMappingByBookmarkAndTag(bookmarkId, tagId),
+    );
   }
 }

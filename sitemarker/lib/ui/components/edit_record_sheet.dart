@@ -292,6 +292,11 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
     }
 
     try {
+      final bookmarkId = widget.record.id;
+      if (bookmarkId == null) {
+        throw StateError('Cannot update a bookmark without an ID.');
+      }
+
       final addedTags = _selectedTags
           .where(
             (selected) => !widget.record.tags.any(
@@ -308,7 +313,7 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
           .toList();
 
       final updatedRecord = SmRecord(
-        id: widget.record.id,
+        id: bookmarkId,
         name: recordName,
         url: urlText,
         notes: _notesController.text.trim().isEmpty
@@ -322,15 +327,19 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
         lastSynced: widget.record.lastSynced,
       );
 
-      await recordsProvider.updateRecord(updatedRecord);
-
       for (final tag in addedTags) {
-        await tagsProvider.attachTag(tag.id!, updatedRecord.id!);
+        if (tag.id != null) {
+          await tagsProvider.attachTag(tag.id!, bookmarkId);
+        }
       }
 
       for (final tag in removedTags) {
-        await tagsProvider.removeMapping(tag.id!);
+        if (tag.id != null) {
+          await tagsProvider.removeMappingByBookmarkAndTag(bookmarkId, tag.id!);
+        }
       }
+
+      await recordsProvider.updateRecord(updatedRecord);
 
       if (mounted) {
         Navigator.pop(context);
@@ -342,7 +351,11 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
           alignment: Alignment.bottomCenter,
         );
       }
-    } catch (e) {
+    } catch (e, stack) {
+      LogManager.instance.log(
+        LogLevel.error,
+        '[EDIT RECORD]: Failed to update bookmark ${widget.record.id}: $e\n$stack',
+      );
       if (mounted) {
         await showDialog(
           context: context,
