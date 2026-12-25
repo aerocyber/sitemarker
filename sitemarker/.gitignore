@@ -53,3 +53,5 @@ test/generated_migrations_for_drift/
 .widget_preview/
 sqlite3.wasm
 drift_worker.js
+
+.kotlin/
