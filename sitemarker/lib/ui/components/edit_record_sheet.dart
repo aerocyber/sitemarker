@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sitemarker/core/data_types/sm_tag.dart';
@@ -565,37 +566,38 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
 
                 const SizedBox(height: 8),
 
-                FilledButton.tonalIcon(
-                  onPressed: _isFetchingTitle ? null : _fetchTitleFromUrl,
-                  icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, animation) => ScaleTransition(
-                      scale: animation,
-                      child: FadeTransition(opacity: animation, child: child),
+                if (!kIsWasm && !kIsWeb)
+                  FilledButton.tonalIcon(
+                    onPressed: _isFetchingTitle ? null : _fetchTitleFromUrl,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, animation) => ScaleTransition(
+                        scale: animation,
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                      child: _isFetchingTitle
+                          ? const SizedBox(
+                              key: ValueKey('fetching_spinner'),
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(
+                              key: ValueKey('fetch_icon'),
+                              Icons.auto_awesome,
+                              size: 20,
+                            ),
                     ),
-                    child: _isFetchingTitle
-                        ? const SizedBox(
-                            key: ValueKey('fetching_spinner'),
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(
-                            key: ValueKey('fetch_icon'),
-                            Icons.auto_awesome,
-                            size: 20,
-                          ),
-                  ),
-                  label: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: Text(
-                      _isFetchingTitle
-                          ? 'Fetching title...'
-                          : 'Fetch title from URL',
-                      key: ValueKey(_isFetchingTitle),
+                    label: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Text(
+                        _isFetchingTitle
+                            ? 'Fetching title...'
+                            : 'Fetch title from URL',
+                        key: ValueKey(_isFetchingTitle),
+                      ),
                     ),
                   ),
-                ),
 
                 const SizedBox(height: 12),
 
