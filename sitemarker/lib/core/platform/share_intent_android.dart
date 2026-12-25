@@ -4,6 +4,7 @@ import 'package:jni/jni.dart';
 import 'package:jni_flutter/jni_flutter.dart';
 import 'package:sitemarker/core/platform/android_intent.g.dart' as android;
 import 'package:sitemarker/core/platform/share_intent_result.dart';
+import 'package:sitemarker/core/util/share_parser.dart';
 
 export 'share_intent_result.dart';
 
@@ -32,7 +33,8 @@ ShareIntentResult? consumeAndroidShareIntent() {
           intent.removeExtra(textKey);
 
           if (rawText == null) return null;
-          return validateSharedUrl(rawText);
+          final parsed = parseSharedText(rawText);
+          return validateSharedUrl(parsed.url);
         } finally {
           textKey.release();
         }
