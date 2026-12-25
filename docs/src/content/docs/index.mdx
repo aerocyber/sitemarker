@@ -1,0 +1,61 @@
+---
+title: Welcome to Sitemarker
+description: Get started organizing your bookmarks your way!
+template: splash # Remove or comment out this line to display the site sidebar on this page.
+hero:
+  tagline: Efficiently manage and organize your site bookmarks with ease
+  image:
+    file: ../../assets/houston.webp
+  actions:
+    - text: Get Sitemarker
+      link: /download/ # TODO: Update to the release page url
+      icon: right-arrow
+    - text: Read the docs
+      link: /features/
+      icon: external
+      variant: minimal
+      attrs:
+        target: _blank
+        rel: noopener noreferrer
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import { Icon } from 'astro-icon/components';
+import IconCard  from '../../components/IconCard.astro';
+
+## Why Choose Sitemarker
+
+<CardGrid stagger>
+  <IconCard title="Local-First Vault" icon="mdi:database-lock-outline">
+    Your bookmarks and folders live on your own device first—fast, private, and free from mandatory cloud accounts.
+  </IconCard>
+
+  <IconCard title="Cross-Platform by Design" icon="mdi:devices">
+    Built with Flutter for desktop and Android, with experimental web support where native apps aren't available.
+  </IconCard>
+
+  <IconCard title="Structured Organization" icon="mdi:file-tree-outline">
+    Keep large link collections tidy with nested folders, quick search, and a Recycle Bin for safe cleanup.
+  </IconCard>
+
+  <IconCard title="Portable Data, Zero Lock-In" icon="mdi:swap-horizontal">
+    Move freely across tools and versions with import/export support and legacy database migration into 4.x.
+  </IconCard>
+
+  <IconCard title="Free & Open Source" icon="mdi:open-source-initiative">
+    Licensed under Apache-2.0 with transparent development and community-driven improvements.
+  </IconCard>
+
+  <IconCard title="Distribution Channels" icon="mdi:package-variant-closed">
+    <strong>Windows:</strong> ZIP & EXE installer <br/> <strong>Linux:</strong> PKGBUILD, Snap, Flatpak, tarball, DEB & RPM <br/> <strong>Android:</strong> APK & IzzyOnDroid (F-Droid repo) <br/> <strong>Web:</strong> Hosted & self-hostable Docker image.
+  </IconCard>
+</CardGrid>
+
+
+<div style="margin-top: 5rem; margin-bottom: 1.5rem;">
+
+<Aside type="tip" title="Support Sitemarker">
+  Sitemarker is free and open-source under **Apache-2.0**. Contributions help sustain ongoing releases, packaging, and documentation—support via [GitHub Sponsors](https://github.com/sponsors/aerocyber) · [Buy Me a Coffee](https://buymeacoffee.com/aerocyber).
+</Aside>
+
+</div>

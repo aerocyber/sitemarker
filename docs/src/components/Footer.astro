@@ -1,0 +1,213 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import { Icon } from "astro-icon/components";
+---
+
+<Default>
+    <slot />
+</Default>
+
+<footer class="sm-footer">
+    <div class="sm-footer-grid">
+        <div class="sm-footer-brand">
+            <p class="sm-footer-title">Sitemarker</p>
+            <p class="sm-footer-desc">
+                Local-first, cross-platform bookmark manager. Your data stays on
+                your device.
+            </p>
+            <p class="sm-footer-meta">
+                © {new Date().getFullYear()} Aero (aerocyber) • Licensed
+                under{" "}
+                <a
+                    href="https://gitlab.com/aerocyber/sitemarker/-/blob/main/LICENSE"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Apache-2.0
+                </a>
+            </p>
+        </div>
+
+        <div class="sm-footer-links">
+            <div class="sm-footer-col">
+                <p class="sm-col-heading">Get Sitemarker</p>
+                <ul>
+                    <li>
+                        <a
+                            href="https://flathub.org/apps/io.github.aerocyber.sitemarker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Flathub
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://snapcraft.io/sitemarker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Snap Store
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://apt.izzysoft.de/fdroid/index/apk/io.github.aerocyber.sitemarker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            IzzyOnDroid
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://gitlab.com/aerocyber/sitemarker/-/releases"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            GitLab Releases
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="sm-footer-col">
+                <p class="sm-col-heading">Project & Support</p>
+                <ul>
+                    <li>
+                        <a
+                            href="https://gitlab.com/aerocyber/sitemarker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Icon
+                                name="mdi:gitlab"
+                                size={15}
+                                aria-hidden="true"
+                            />{" "}
+                            Source Code
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://github.com/aerocyber/sitemarker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Icon
+                                name="mdi:github"
+                                size={15}
+                                aria-hidden="true"
+                            />{" "}
+                            GitHub Mirror
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://github.com/sponsors/aerocyber"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Icon
+                                name="mdi:heart-outline"
+                                size={15}
+                                aria-hidden="true"
+                            />{" "}
+                            GitHub Sponsors
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="https://buymeacoffee.com/aerocyber"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Icon
+                                name="mdi:coffee-outline"
+                                size={15}
+                                aria-hidden="true"
+                            />{" "}
+                            Buy Me a Coffee
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+    .sm-footer {
+        margin-top: 3rem;
+        padding: 2rem 0 4.5rem; /* Extra bottom clearance for the floating scroll-to-top button */
+        border-top: 1px solid var(--sl-color-hairline);
+        color: var(--sl-color-gray-3);
+        font-size: var(--sl-text-xs);
+    }
+
+    .sm-footer-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2rem 3rem;
+    }
+
+    .sm-footer-brand {
+        max-width: 24rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .sm-footer-title {
+        margin: 0;
+        font-size: var(--sl-text-sm);
+        font-weight: 600;
+        color: var(--sl-color-white);
+    }
+
+    .sm-footer-desc,
+    .sm-footer-meta {
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .sm-footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2rem 3.5rem;
+    }
+
+    .sm-col-heading {
+        margin: 0 0 0.6rem;
+        font-weight: 600;
+        color: var(--sl-color-gray-2);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        font-size: 0.7rem;
+    }
+
+    .sm-footer-col ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .sm-footer-col a,
+    .sm-footer-meta a {
+        color: var(--sl-color-gray-3);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: color 0.15s ease;
+    }
+
+    .sm-footer-col a:hover,
+    .sm-footer-meta a:hover {
+        color: var(--sl-color-text-accent);
+    }
+</style>
