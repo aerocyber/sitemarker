@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
 
 name: "sitemarker"
-arch: "amd64"
+arch: "${PKG_ARCH}"
 platform: "linux"
 version: "${VERSION}"
 version_schema: "semver"
@@ -10,8 +10,8 @@ priority: "optional"
 maintainer: "Aero <aerocyber@users.noreply.github.com>"
 
 description: |
-  A cross-platform, offline-first bookmark management application 
-  built with Flutter and Drift. Keep your digital references organized, 
+  A cross-platform, offline-first bookmark management application
+  built with Flutter and Drift. Keep your digital references organized,
   secure, and accessible across Linux, Windows, Web, and Android.
 vendor: "Aero"
 homepage: "https://github.com/aerocyber/sitemarker"
@@ -19,7 +19,7 @@ license: "Apache-2.0"
 
 contents:
   - dst: /usr/lib/sitemarker
-    src: "sitemarker/build/linux/x64/release/bundle"
+    src: "sitemarker/build/linux/${BUILD_ARCH}/release/bundle"
     type: tree
     file_info:
       mode: 0755
@@ -38,7 +38,7 @@ contents:
     file_info:
       mode: 0644
 
-  - dst: /usr/share/icons/hicolor/512x512/apps/sitemarker.png
+  - dst: /usr/share/icons/hicolor/1024x1024/apps/sitemarker.png
     src: "packaging/windows/sitemarker-1024x1024.png"
     file_info:
       mode: 0644

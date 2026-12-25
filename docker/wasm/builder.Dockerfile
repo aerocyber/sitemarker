@@ -32,10 +32,10 @@ RUN git config --global --add safe.directory /opt/flutter && \
 
 COPY --chown=builder:builder sitemarker .
 
-RUN DRIFT_VERSION=$(grep -A 7 "drift:" pubspec.lock | grep version | head -n 1 | awk '{print $2}' | tr -d '"') && \ 
+RUN DRIFT_VERSION=$(grep -A 7 "^  drift:" pubspec.lock | grep version | head -n 1 | awk '{print $2}' | tr -d '"') && \
     echo "Detected drift version: $DRIFT_VERSION" && \
-    wget -O web/sqlite3.wasm "https://github.com/simolus3/drift/releases/download/drift-$DRIFT_VERSION/sqlite3.wasm" && \
-    wget -O web/drift_worker.js "https://github.com/simolus3/drift/releases/download/drift-$DRIFT_VERSION/drift_worker.js" && \ 
+    wget -O web/sqlite3.wasm "https://github.com/simolus3/drift/releases/download/drift-${DRIFT_VERSION}/sqlite3.wasm" && \
+    wget -O web/drift_worker.js "https://github.com/simolus3/drift/releases/download/drift-${DRIFT_VERSION}/drift_worker.js" && \
     flutter pub get
 
 FROM base AS build

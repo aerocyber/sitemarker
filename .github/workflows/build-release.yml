@@ -1,228 +1,102 @@
-name: Build release files on tagging
+name: Build and Publish Release
 
 on:
   release:
-    types: [released]
+    types: [created]
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
-  build-web-and-apk:
-    name: Build Android APK and Web bundle
+  build-android:
+    name: Build Android APKs (Docker)
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: sitemarker
-
     steps:
-      - name: Checkout the code
+      - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          log-accepted-android-sdk-licenses: false
-          accept-android-sdk-licenses: true
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Get the drift wasm and worker files for web builds
-        run: |
-          SQLITE_VERSION=$(grep -A 7 "sqlite3:" pubspec.lock | grep version | awk '{print $2}' | tr -d '"')
-          echo "Detected sqlite3 version: $SQLITE_VERSION"
-
-          cd web
-          wget https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-$SQLITE_VERSION/sqlite3.wasm
-          wget -O drift_worker.dart.js https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-$SQLITE_VERSION/sqlite3_worker.js
-
-      - name: Get project dependencies
-        run: flutter pub get
-
-      - name: Run build_runner
-        run: dart run build_runner build
-
-      # Build for web (wasm)
-
-      - name: Run build for web
-        run: |
-          flutter build web --release --wasm
-          cd build/web
-          zip -r ../sitemarker-web.zip .
-
-      # Android steps
-
-      - name: Decode Keystore
+      - name: Prepare signing secrets
         env:
-          ENCODED_STRING: ${{ secrets.SIGNING_KEY_STORE_BASE64 }}
-          SIGNING_KEY_STORE_PATH: ${{ vars.SIGNING_KEY_STORE_PATH }}
-
+          SIGNING_KEY_STORE_BASE64: ${{ secrets.SIGNING_KEY_STORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$ENCODED_STRING" | base64 -d -i > $SIGNING_KEY_STORE_PATH
+          mkdir -p .ci-secrets
+          printf '%s' "$SIGNING_KEY_STORE_BASE64" | base64 -d > .ci-secrets/keystore.jks
+          printf '%s' "$STORE_PASSWORD" > .ci-secrets/store_pass.txt
+          printf '%s' "$KEY_PASSWORD" > .ci-secrets/key_pass.txt
 
-      - name: Generate key.properties File
-        run: |
-          cat <<EOF > android/key.properties
-          storePassword=${{ secrets.STORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storeFile=sitemarkerAndroid.jks
-          EOF
-
-      - name: Run Build steps for APK
-        run: flutter build apk --release --flavor prod --shrink
-
-      - name: Cleanup of secrets
+      - name: Build Android APKs
         env:
-          SIGNING_KEY_STORE_PATH: ${{ vars.SIGNING_KEY_STORE_PATH }}
-        run: rm $SIGNING_KEY_STORE_PATH
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          docker buildx build \
+            --progress plain \
+            --build-arg KEY_ALIAS="$KEY_ALIAS" \
+            --secret id=keystore,src=.ci-secrets/keystore.jks \
+            --secret id=store_pass,src=.ci-secrets/store_pass.txt \
+            --secret id=key_pass,src=.ci-secrets/key_pass.txt \
+            -f docker/android/android.Dockerfile \
+            --output type=local,dest=out/ \
+            .
 
-      - name: Upload to Release
+      - name: Clean up secrets
+        if: always()
+        run: rm -rf .ci-secrets
+
+      - name: Upload Android assets to Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            sitemarker/build/sitemarker-web.zip
-            sitemarker/build/app/outputs/flutter-apk/app-release.apk
+            out/android/*.apk
+            out/android/*.tar.xz
 
-  build-windows:
-    runs-on: windows-latest
-
-    defaults:
-      run:
-        working-directory: sitemarker
-
-    steps:
-      - name: Code checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Get project dependencies
-        run: flutter pub get
-
-      - name: Run build_runner
-        run: dart run build_runner build
-
-      - name: Run Build steps for windows
-        run: flutter build windows --release
-
-      - name: Use Inno Setup for Installer creation
-        uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
-        with:
-          path: packaging/windows/setup.iss
-
-      - name: Pack the release as ZIP file
-        shell: pwsh
-        run: |
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath sitemarker-windows-x64.zip
-
-      - name: Upload to Github release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            sitemarker-windows-x64.zip
-            sitemarker/build/windows/installer/Sitemarker-4.0.0-universal-Setup.exe
-
-  build-linux:
+  build-linux-amd64:
+    name: Build Linux amd64 Packages & AppImage (Docker)
     runs-on: ubuntu-latest
-    env:
-      DEBIAN_FRONTEND: noninteractive
-
-    defaults:
-      run:
-        working-directory: sitemarker
 
     steps:
-      - name: Code checkout
+      - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up the build env
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Prepare GPG secrets
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
-          sudo apt update && sudo apt upgrade -y
-          sudo apt install nfpm patchelf -y
+          mkdir -p .ci-secrets
+          printf '%s\n' "$GPG_PRIVATE_KEY" > .ci-secrets/gpg_private.key
+          printf '%s' "$GPG_PASSPHRASE" > .ci-secrets/gpg_pass.txt
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Get project dependencies
-        run: flutter pub get
-
-      - name: Run build_runner
-        run: dart run build_runner build
-
-      - name: Run Build steps for Linux
-        run: |
-          flutter build linux --release
-          patchelf --remove-rpath build/linux/*/release/bundle/sitemarker/lib/libdartjni.so
-
-      - name: Create tar.xz file
-        run: tar -cJf sitemarker.tar.xz build/linux/x64/release/bundle
-
-      - name: Extract build rpm/srpm and deb via nFPM
-        run: |
-          export APP_VERSION=$(grep version pubspec.yaml | awk '{print $2}' | cut -d '+' -f1)
-          echo "Building rpm and srpm for $APP_VERSION"
-          nfpm package --config ../nfpm.yaml --packager rpm,srpm --target ./build/linux/x64/release
-          nfpm package --config ../nfpm.yaml --packager deb --target ./build/linux/x64/release
-
-      - name: Import GPG Key
-        run: |
-          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --batch --import
-
-      - name: Create source package DEB files
+      - name: Build Linux amd64 packages
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          docker buildx build \
+            --progress plain \
+            --build-arg GPG_KEY_ID="$GPG_KEY_ID" \
+            --secret id=gpg_private_key,src=.ci-secrets/gpg_private.key \
+            --secret id=gpg_passphrase,src=.ci-secrets/gpg_pass.txt \
+            -f docker/linux/amd64.package.Dockerfile \
+            --output type=local,dest=out/ \
+            .
 
-          cat <<EOF > ../packaging/linux/deb/debian/changelog
-          sitemarker (${VERSION}-1) jammy; urgency=medium
-
-            * Automated release ${VERSION}.
-
-           -- Aero <aerocyberdev@proton.me>  $(date -R)
-          EOF
-
-          mkdir -p ../sitemarker-${VERSION}/bundle
-          cp -r build/linux/x64/release/bundle/* ../sitemarker-${VERSION}/bundle/
-
-          cp ../packaging/linux/flatpak/flatpak/io.github.aerocyber.sitemarker.desktop ../sitemarker-${VERSION}/
-          cp ../packaging/linux/flatpak/flatpak/io.github.aerocyber.sitemarker.appdata.xml ../sitemarker-${VERSION}/
-          cp ../sitemarker/windows/runner/resources/app_icon.png ../sitemarker-${VERSION}/sitemarker.png
-
-          cp -r ../packaging/linux/deb/debian ../sitemarker-${VERSION}/
-
-          tar -czf ../sitemarker_${VERSION}.orig.tar.gz -C .. sitemarker-${VERSION}
-
-          cd ../sitemarker-${VERSION}
-          dpkg-buildpackage -S -k"$GPG_KEY_ID"
+      - name: Clean up secrets
+        if: always()
+        run: rm -rf .ci-secrets
 
       - name: Upload to Launchpad PPA
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
           sudo apt-get update && sudo apt-get install -y dput
-
-          # dput pushes the signed .changes file and its associated tarballs to Launchpad
-          dput ppa:aerodev/sitemarker ../sitemarker_${VERSION}-1_source.changes
+          dput ppa:aerodev/sitemarker out/linux/*_source.changes
 
       - name: Upload and Build SRPM in Fedora Copr
         env:
@@ -230,10 +104,7 @@ jobs:
           COPR_USERNAME: ${{ secrets.COPR_USERNAME }}
           COPR_TOKEN: ${{ secrets.COPR_TOKEN }}
         run: |
-          # Install copr-cli on the runner
           pipx install copr-cli
-
-          # Create the Copr config directory and write the API credentials
           mkdir -p ~/.config
           cat <<EOF > ~/.config/copr
           [copr-cli]
@@ -242,36 +113,126 @@ jobs:
           token = $COPR_TOKEN
           copr_url = https://copr.fedorainfracloud.org
           EOF
+          copr-cli build aerocyber/sitemarker out/linux/*.src.rpm
 
-          # Upload the SRPM and trigger the build process
-          # This command automatically adds the resulting binary to your repo
-          copr-cli build aerocyber/sitemarker ./build/linux/x64/release/*.src.rpm
-
-      - name: Upload release assets
+      - name: Upload Linux amd64 assets to Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            sitemarker/sitemarker.tar.xz
-            sitemarker/build/linux/x64/release/*.rpm
-            sitemarker/build/linux/x64/release/*.deb
+            out/linux/*.tar.xz
+            out/linux/*.deb
+            out/linux/*.rpm
+            out/linux/*.AppImage
+            out/linux/*.AppImage.asc
+            out/linux/*.AppImage.zsync
 
-  build-linux-appimage:
-    name: Build AppImage (Older glibc)
+  build-linux-arm64:
+    name: Build Linux arm64 Packages & AppImage (Docker)
+    runs-on: ubuntu-24.04-arm
 
-    runs-on: ubuntu-latest
-    container:
-      image: ubuntu:20.04
-    env:
-      DEBIAN_FRONTEND: noninteractive
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install system build dependencies
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Prepare GPG secrets
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          apt-get update
-          apt-get install -y curl git wget unzip xz-utils zip libglu1-mesa \
-            clang cmake ninja-build pkg-config libgtk-3-dev file patchelf
+          mkdir -p .ci-secrets
+          printf '%s\n' "$GPG_PRIVATE_KEY" > .ci-secrets/gpg_private.key
+          printf '%s' "$GPG_PASSPHRASE" > .ci-secrets/gpg_pass.txt
+
+      - name: Build Linux arm64 packages
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          docker buildx build \
+            --progress plain \
+            --build-arg GPG_KEY_ID="$GPG_KEY_ID" \
+            --secret id=gpg_private_key,src=.ci-secrets/gpg_private.key \
+            --secret id=gpg_passphrase,src=.ci-secrets/gpg_pass.txt \
+            -f docker/linux/arm64.package.Dockerfile \
+            --output type=local,dest=out/ \
+            .
+
+      - name: Clean up secrets
+        if: always()
+        run: rm -rf .ci-secrets
+
+      - name: Upload Linux arm64 assets to Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            out/linux-arm64/*.tar.xz
+            out/linux-arm64/*.deb
+            out/linux-arm64/*.rpm
+            out/linux-arm64/*.AppImage
+            out/linux-arm64/*.AppImage.asc
+            out/linux-arm64/*.AppImage.zsync
+
+  build-web-and-ghcr:
+    name: Build Web (WASM) & Publish GHCR Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Web (WASM) bundle
+        run: |
+          docker buildx build \
+            --progress plain \
+            -f docker/wasm/builder.Dockerfile \
+            --output type=local,dest=out/ \
+            .
+
+      - name: Package Web bundle as ZIP
+        run: |
+          VERSION=$(grep '^version:' sitemarker/pubspec.yaml | awk '{print $2}' | cut -d '+' -f1)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          (cd out/web && zip -r "../sitemarker-${VERSION}-web.zip" .)
+
+      - name: Build and push Web Docker image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/wasm/server.Dockerfile
+          push: true
+          tags: |
+            ghcr.io/aerocyber/sitemarker-web:latest
+            ghcr.io/aerocyber/sitemarker-web:${{ env.VERSION }}
+
+      - name: Upload Web ZIP to Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            out/sitemarker-*-web.zip
+
+  build-windows:
+    name: Build Windows Installer & Portable ZIP
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: sitemarker
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -280,47 +241,27 @@ jobs:
           cache: true
 
       - name: Get project dependencies
-        working-directory: sitemarker
         run: flutter pub get
 
       - name: Run build_runner
-        working-directory: sitemarker
         run: dart run build_runner build
 
-      - name: Run Build steps for Linux
-        working-directory: sitemarker
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Build Inno Setup installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
+        with:
+          path: packaging/windows/setup.iss
+
+      - name: Pack portable ZIP
+        shell: pwsh
         run: |
-          flutter build linux --release
-          patchelf --remove-rpath build/linux/*/release/bundle/sitemarker/lib/libdartjni.so
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath sitemarker-windows-x64.zip
 
-      - name: Build AppImage
-        env:
-          # Bypasses the FUSE requirement in CI/Docker environments
-          APPIMAGE_EXTRACT_AND_RUN: 1
-        run: |
-          wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
-          chmod +x appimagetool-x86_64.AppImage
-
-          mkdir -p AppDir/usr/bin AppDir/usr/lib AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
-
-          cp -r sitemarker/build/linux/x64/release/bundle/* AppDir/usr/bin/
-
-          # (Adjust the source paths if your Flatpak files are located elsewhere or use a reverse-DNS name)
-          cp packaging/linux/flatpak/flatpak/io.github.aerocyber.sitemarker.desktop AppDir/io.github.aerocyber.sitemarker.desktop
-          cp packaging/linux/flatpak/flatpak/icons/hicolor/scalable/apps/io.github.aerocyber.sitemarker.svg AppDir/io.github.aerocyber.sitemarker.svg 
-
-          echo -e "#!/bin/sh\nHERE=\"\$(dirname \"\$(readlink -f \"\${0}\")\")\"\nexport LD_LIBRARY_PATH=\"\${HERE}/usr/bin/lib:\${LD_LIBRARY_PATH}\"\nexec \"\${HERE}/usr/bin/sitemarker\" \"\$@\"" > AppDir/AppRun
-          chmod +x AppDir/AppRun
-
-          # 6. Build the AppImage
-          ./appimagetool-x86_64.AppImage \
-            -u "gh-releases-zsync|aerocyber|sitemarker|latest|sitemarker-amd64.AppImage.zsync" \
-            AppDir sitemarker-amd64.AppImage
-
-      - name: Upload AppImage to release
+      - name: Upload Windows assets to Release
         uses: softprops/action-gh-release@v3
         with:
-          name: appimage-binary
-          file: |
-            sitemarker-amd64.AppImage
-            sitemarker-amd64.AppImage.zsync
+          files: |
+            sitemarker/sitemarker-windows-x64.zip
+            sitemarker/build/windows/installer/Sitemarker-*-Setup.exe

@@ -31,13 +31,7 @@ platforms:
   amd64:
   arm64:
 
-grade: devel
-
-# slots:
-#  dbus-sitemarker:
-#    interface: dbus
-#    bus: session
-#    name: io.github.aerocyber.sitemarker
+grade: stable
 
 apps:
   sitemarker:
@@ -46,14 +40,16 @@ apps:
     plugs:
       - network
       - home
-  #   slots:
-  #     - dbus-sitemarker
 
 parts:
   sitemarker:
     source: ./sitemarker
     plugin: flutter
     flutter-target: lib/main.dart
+    override-build: |
+      flutter pub get
+      dart run build_runner build
+      craftctl default
     build-packages:
       - curl
       - git
