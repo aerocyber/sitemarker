@@ -46,6 +46,8 @@ app.*.map.json
 
 # Build runner generated files
 *.g.dart
+# Exception to the *.g.dart rule
+!lib/core/platform/android_intent.g.dart
 test/generated_migrations_for_drift/
 # Widget Preview related
 .widget_preview/
