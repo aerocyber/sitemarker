@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=linux/arm64 ubuntu:20.04 AS base
+FROM ubuntu:24.04 AS base
 
 ARG GPG_KEY_ID
 
