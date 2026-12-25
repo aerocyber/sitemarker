@@ -160,6 +160,22 @@ class FolderDao extends DatabaseAccessor<SitemarkerDB> with _$FolderDaoMixin {
     ).replace(folder.toFolderRecord().copyWith(name: newName)));
   }
 
+  /// Update the parentId of a folder by Id.
+  /// Throws `FolderDoesNotExistException` if not found.
+  Future<int> updateFolderParent(int folderId, int? newParentId) async {
+    final folder = await getFolderById(folderId);
+    if (folder == null) {
+      throw FolderDoesNotExistException(parentId: folderId);
+    }
+
+    return (update(folderRecords)..where((f) => f.id.equals(folderId))).write(
+      FolderRecordsCompanion(
+        parentId: Value(newParentId),
+        dateModified: Value(DateTime.now()),
+      ),
+    );
+  }
+
   /// Recursively and permanently deletes a folder, its subfolders, and all contained bookmarks
   Future<void> wipeFolderTree(int folderId) async {
     await db.transaction(() async {

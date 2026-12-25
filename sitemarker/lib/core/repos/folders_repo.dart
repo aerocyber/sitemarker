@@ -11,7 +11,10 @@ class FoldersRepository {
 
   /// Fetch all active folders
   Future<List<SmFolder>> getAllFolders() async {
-    LogManager.instance.log(LogLevel.debug, '[FOLDERS REPO]: Fetching all non-deleted folders');
+    LogManager.instance.log(
+      LogLevel.debug,
+      '[FOLDERS REPO]: Fetching all non-deleted folders',
+    );
     try {
       return await _folderDao.getNonDeletedFolders();
     } catch (e, stack) {
@@ -25,7 +28,10 @@ class FoldersRepository {
 
   /// Fetch root folders (parentId is null or home ID 1)
   Future<List<SmFolder>> getRootFolders() async {
-    LogManager.instance.log(LogLevel.debug, '[FOLDERS REPO]: Fetching root folders');
+    LogManager.instance.log(
+      LogLevel.debug,
+      '[FOLDERS REPO]: Fetching root folders',
+    );
     try {
       final allFolders = await _folderDao.getNonDeletedFolders();
       return allFolders
@@ -60,7 +66,10 @@ class FoldersRepository {
 
   /// Fetch folders in trash
   Future<List<SmFolder>> getDeletedFolders() async {
-    LogManager.instance.log(LogLevel.debug, '[FOLDERS REPO]: Fetching deleted folders');
+    LogManager.instance.log(
+      LogLevel.debug,
+      '[FOLDERS REPO]: Fetching deleted folders',
+    );
     try {
       return await _folderDao.getDeletedFolders();
     } catch (e, stack) {
@@ -129,9 +138,13 @@ class FoldersRepository {
 
   /// Recursive Restore with Parent Verification
   /// Restores a folder tree. If its original parent is deleted/missing, it falls back to root (ID 1).
-  Future<void> restoreFolderFromTrash(SmFolder folder) async {
-    if (folder.id == null) return;
-    LogManager.instance.log(LogLevel.debug, '[FOLDERS REPO]: Restoring folder ID: ${folder.id}');
+  /// Returns the effective parentId after restore.
+  Future<int?> restoreFolderFromTrash(SmFolder folder) async {
+    if (folder.id == null) return folder.parentId;
+    LogManager.instance.log(
+      LogLevel.debug,
+      '[FOLDERS REPO]: Restoring folder ID: ${folder.id}',
+    );
 
     try {
       int? targetParentId = folder.parentId;
@@ -144,19 +157,11 @@ class FoldersRepository {
       }
 
       if (targetParentId != folder.parentId) {
-        final updatedFolder = SmFolder(
-          id: folder.id,
-          name: folder.name,
-          parentId: targetParentId,
-          isDeleted: true,
-          dateAdded: folder.dateAdded,
-          dateModified: DateTime.now(),
-          lastSynced: folder.lastSynced,
-        );
-        await _folderDao.updateFolderById(updatedFolder, updatedFolder.name);
+        await _folderDao.updateFolderParent(folder.id!, targetParentId);
       }
 
       await _folderDao.setFolderDeletedStatus(folder, false);
+      return targetParentId;
     } catch (e, stack) {
       LogManager.instance.log(
         LogLevel.error,

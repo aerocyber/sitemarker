@@ -174,13 +174,14 @@ class FoldersProvider extends ChangeNotifier {
     try {
       _isLoading = true;
       notifyListeners();
-      await _repo.restoreFolderFromTrash(folder);
+
+      final effectiveParentId = await _repo.restoreFolderFromTrash(folder);
       await loadTrash();
 
-      if (folder.parentId == null || folder.parentId == 1) {
+      if (effectiveParentId == null || effectiveParentId == 1) {
         await loadRootFolders();
       } else {
-        await loadSubFolders(folder.parentId!);
+        await loadSubFolders(effectiveParentId);
       }
     } catch (e, stack) {
       log.log(
