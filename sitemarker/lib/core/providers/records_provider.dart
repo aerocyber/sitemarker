@@ -16,6 +16,14 @@ class RecordsProvider extends ChangeNotifier {
   List<SmRecord> getRecordsForFolder(int folderId) =>
       _recordsCache[folderId] ?? [];
 
+  final Map<int, int> _folderVersion = {};
+
+  int _bumpFolderVersion(int folderId) {
+    final next = (_folderVersion[folderId] ?? 0) + 1;
+    _folderVersion[folderId] = next;
+    return next;
+  }
+
   List<SmRecord> _trashRecords = [];
   List<SmRecord> get trashRecords => _trashRecords;
 
@@ -28,13 +36,20 @@ class RecordsProvider extends ChangeNotifier {
       '[RECORDS PROVIDER]: Received request for loadRecordsByFolder for folder id $folderId',
     );
 
+    final requestVersion = _folderVersion[folderId] ?? 0;
+
     try {
       if (!_recordsCache.containsKey(folderId)) {
         _isLoading = true;
         notifyListeners();
       }
 
-      _recordsCache[folderId] = await _repo.getRecordsByFolder(folderId);
+      final fetched = await _repo.getRecordsByFolder(folderId);
+
+      // Drop stale reads if a mutation happened while this query was in flight
+      if ((_folderVersion[folderId] ?? 0) != requestVersion) return;
+
+      _recordsCache[folderId] = fetched;
     } catch (e, stack) {
       log.log(
         LogLevel.error,
@@ -71,6 +86,7 @@ class RecordsProvider extends ChangeNotifier {
       LogLevel.debug,
       '[RECORDS PROVIDER]: Received request to addRecord',
     );
+    final version = _bumpFolderVersion(record.folderId);
     _creationId = -1;
     _isLoading = true;
     notifyListeners();
@@ -78,9 +94,10 @@ class RecordsProvider extends ChangeNotifier {
       _creationId = await _repo.addRecord(record);
 
       if (_recordsCache.containsKey(record.folderId)) {
-        _recordsCache[record.folderId] = await _repo.getRecordsByFolder(
-          record.folderId,
-        );
+        final fetched = await _repo.getRecordsByFolder(record.folderId);
+        if (_folderVersion[record.folderId] == version) {
+          _recordsCache[record.folderId] = fetched;
+        }
       }
       return _creationId;
     } catch (e, stack) {
@@ -101,6 +118,7 @@ class RecordsProvider extends ChangeNotifier {
       LogLevel.debug,
       '[RECORDS PROVIDER]: Received request to updateRecord',
     );
+    _bumpFolderVersion(record.folderId);
     try {
       await _repo.updateRecord(record);
       await loadRecordsByFolder(record.folderId);
@@ -118,6 +136,7 @@ class RecordsProvider extends ChangeNotifier {
       LogLevel.debug,
       '[RECORDS PROVIDER]: Received request to sendToTrash',
     );
+    final version = _bumpFolderVersion(record.folderId);
     try {
       if (_recordsCache.containsKey(record.folderId)) {
         _recordsCache[record.folderId] = _recordsCache[record.folderId]!
@@ -127,9 +146,10 @@ class RecordsProvider extends ChangeNotifier {
       }
 
       await _repo.sendRecordToTrash(record);
-      _recordsCache[record.folderId] = await _repo.getRecordsByFolder(
-        record.folderId,
-      );
+      final fetched = await _repo.getRecordsByFolder(record.folderId);
+      if (_folderVersion[record.folderId] == version) {
+        _recordsCache[record.folderId] = fetched;
+      }
     } catch (e, stack) {
       log.log(
         LogLevel.error,
@@ -147,18 +167,25 @@ class RecordsProvider extends ChangeNotifier {
       '[RECORDS PROVIDER]: Received request to restoreFromTrash',
     );
 
+    final folderVersion = _bumpFolderVersion(record.folderId);
+    final rootVersion = record.folderId != 1 ? _bumpFolderVersion(1) : null;
+
     _isLoading = true;
     notifyListeners();
 
     try {
       await _repo.restoreRecordFromTrash(record);
 
-      _recordsCache[record.folderId] = await _repo.getRecordsByFolder(
-        record.folderId,
-      );
+      final fetchedFolder = await _repo.getRecordsByFolder(record.folderId);
+      if (_folderVersion[record.folderId] == folderVersion) {
+        _recordsCache[record.folderId] = fetchedFolder;
+      }
 
       if (record.folderId != 1) {
-        _recordsCache[1] = await _repo.getRecordsByFolder(1);
+        final fetchedRoot = await _repo.getRecordsByFolder(1);
+        if (_folderVersion[1] == rootVersion) {
+          _recordsCache[1] = fetchedRoot;
+        }
       }
     } catch (e, stack) {
       log.log(
@@ -220,6 +247,7 @@ class RecordsProvider extends ChangeNotifier {
     );
     try {
       _recordsCache.remove(folderId);
+      _folderVersion.remove(folderId);
     } catch (e, stack) {
       log.log(
         LogLevel.error,

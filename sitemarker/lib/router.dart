@@ -84,7 +84,7 @@ final appRouter = GoRouter(
       builder: (context, state) => const TrashScreen(),
       routes: [
         GoRoute(
-          path: '/folder/:id',
+          path: 'folder/:id',
           builder: (context, state) {
             final folderId = int.parse(state.pathParameters['id']!);
             final folderName = state.extra as String?;
