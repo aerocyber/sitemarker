@@ -46,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final checkEnabled = context.read<SettingsProvider>().checkUpdatesOnStart;
 
       if (checkEnabled) {
-        UpdateChecker.check(currentVersionOverride: '3.0.0').then((result) {
+        UpdateChecker.check().then((result) {
           if (mounted) {
             showUpdateResultDialog(context, result, silentIfUpToDate: true);
           }
