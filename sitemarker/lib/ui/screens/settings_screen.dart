@@ -17,6 +17,8 @@ import 'package:sitemarker/core/util/update_checker.dart';
 import 'package:sitemarker/helpers/log_export/log_export_helper.dart';
 import 'package:sitemarker/ui/components/import_summary_dialog.dart';
 import 'package:sitemarker/ui/components/update_dialog.dart';
+import 'package:sitemarker/ui/components/license_dialog.dart';
+
 import 'package:toastification/toastification.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -565,10 +567,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(fontWeight: FontWeight.w500),
                     ),
                     subtitle: const Text(
-                      'Notify when a new Sitemarker release is available',
+                      'Only notifies when a new release is available; nothing is downloaded or installed',
                     ),
                     value: settings.checkUpdatesOnStart,
                     onChanged: (_) => settings.toggleCheckUpdatesOnStart(),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 4.0,
+                    ),
+                    leading: const Icon(Icons.balance_outlined),
+                    title: const Text(
+                      'Sitemarker License',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    subtitle: const Text(
+                      'View the full license text for Sitemarker',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showSitemarkerLicenseDialog(context),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
