@@ -91,4 +91,73 @@ void main() {
 
     await dbV4.close();
   });
+
+  test(
+    'from3To4 Migration: drops duplicate URLs and merges their tags into the oldest row',
+    () async {
+      final schema = await verifier.schemaAt(3);
+      final dbV3 = DatabaseAtV3(schema.newConnection());
+
+      await dbV3.customStatement('''
+        INSERT INTO sitemarker_records (name, url, date_added, date_modified, tags) VALUES
+          ('Unique Site', 'https://unique.example.com', strftime('%s', 'now'), strftime('%s', 'now'), 'general'),
+          ('Dup One',     'https://dup.example.com',    strftime('%s', 'now'), strftime('%s', 'now'), 'flutter, dart'),
+          ('Dup Two',     'https://dup.example.com',    strftime('%s', 'now'), strftime('%s', 'now'), 'web'),
+          ('Dup Three',   'https://dup.example.com',    strftime('%s', 'now'), strftime('%s', 'now'), 'docs, flutter'),
+          ('Pair One',    'https://pair.example.com',   strftime('%s', 'now'), strftime('%s', 'now'), 'tools'),
+          ('Pair Two',    'https://pair.example.com',   strftime('%s', 'now'), strftime('%s', 'now'), 'tools, dev');
+      ''');
+
+      await dbV3.close();
+
+      final dbV4 = SitemarkerDB(schema.newConnection());
+      await verifier.migrateAndValidate(dbV4, 4);
+
+      // 6 rows -> 3 surviving unique URLs (oldest row kept for each)
+      final surviving = await dbV4
+          .customSelect(
+            'SELECT id, name, url FROM sitemarker_records ORDER BY id ASC',
+          )
+          .get();
+      expect(surviving.map((r) => r.read<String>('name')).toList(), [
+        'Unique Site',
+        'Dup One',
+        'Pair One',
+      ]);
+
+      // Only the root 'home' folder should exist
+      final folderCount = await dbV4
+          .customSelect('SELECT COUNT(*) AS c FROM folder_records')
+          .getSingle();
+      expect(folderCount.read<int>('c'), 1);
+
+      // Dup One should have merged tags: dart, docs, flutter, web
+      final dupOneId = surviving[1].read<int>('id');
+      final dupOneTags = await dbV4
+          .customSelect('''
+            SELECT t.name FROM record_tags t
+            JOIN tag_mappings tm ON tm.tag_id = t.id
+            WHERE tm.bookmark_id = $dupOneId
+            ORDER BY t.name ASC
+          ''')
+          .get();
+      expect(dupOneTags.map((r) => r.read<String>('name')).toList(), [
+        'dart',
+        'docs',
+        'flutter',
+        'web',
+      ]);
+
+      // No orphaned tag_mappings
+      final orphanCount = await dbV4
+          .customSelect('''
+            SELECT COUNT(*) AS c FROM tag_mappings
+            WHERE bookmark_id NOT IN (SELECT id FROM sitemarker_records)
+          ''')
+          .getSingle();
+      expect(orphanCount.read<int>('c'), 0);
+
+      await dbV4.close();
+    },
+  );
 }

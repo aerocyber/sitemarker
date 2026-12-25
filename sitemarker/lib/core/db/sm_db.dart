@@ -113,6 +113,43 @@ class SitemarkerDB extends _$SitemarkerDB {
             schema.sitemarkerRecords.folderId,
           );
 
+          // 4.5. Merge tags from duplicate v3 URLs into the oldest row, then drop duplicates
+          await customStatement('''
+            INSERT OR IGNORE INTO tag_mappings (bookmark_id, tag_id)
+            SELECT keep.keep_id, tm.tag_id
+            FROM tag_mappings tm
+            JOIN sitemarker_records dup ON tm.bookmark_id = dup.id
+            JOIN (
+              SELECT url, MIN(id) AS keep_id
+              FROM sitemarker_records
+              GROUP BY url
+              HAVING COUNT(*) > 1
+            ) keep ON dup.url = keep.url
+            WHERE dup.id != keep.keep_id;
+          ''');
+
+          await customStatement('''
+            DELETE FROM tag_mappings
+            WHERE bookmark_id IN (
+              SELECT id FROM (
+                SELECT id, ROW_NUMBER() OVER (PARTITION BY url ORDER BY id ASC) AS rn
+                FROM sitemarker_records
+              )
+              WHERE rn > 1
+            );
+          ''');
+
+          await customStatement('''
+            DELETE FROM sitemarker_records
+            WHERE id IN (
+              SELECT id FROM (
+                SELECT id, ROW_NUMBER() OVER (PARTITION BY url ORDER BY id ASC) AS rn
+                FROM sitemarker_records
+              )
+              WHERE rn > 1
+            );
+          ''');
+
           // 5. Safely rebuild the table to apply your unique constraints and drop the old tags column
           await m.alterTable(TableMigration(schema.sitemarkerRecords));
 
