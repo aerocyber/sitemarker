@@ -220,9 +220,11 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
 
     if (existingTag == null) {
       final newId = await tagsProvider.createTag(cleanedTag);
-      existingTag = SmTag(id: newId!, name: cleanedTag);
+      if (newId == null) return;
+      existingTag = SmTag(id: newId, name: cleanedTag);
     }
 
+    if (!mounted) return;
     setState(() {
       if (!_selectedTags.any((t) => t.id == existingTag!.id)) {
         _selectedTags.add(existingTag!);
@@ -239,56 +241,108 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
     final recordsProvider = context.read<RecordsProvider>();
     final tagsProvider = context.read<TagsProvider>();
 
-    if (recordName != widget.record.name &&
-        DataIntegrityHelpers.isRecordNameDuplicate(
-          recordName,
-          widget.record.folderId,
-          recordsProvider,
-        )) {
-      if (mounted) {
-        await showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Duplicate Bookmark'),
-            content: Text(
-              'A bookmark named "$recordName" already exists here.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
+    if (recordName != widget.record.name) {
+      if (DataIntegrityHelpers.isRecordNameDuplicate(
+        recordName,
+        widget.record.folderId,
+        recordsProvider,
+      )) {
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Duplicate Bookmark'),
+              content: Text(
+                'A bookmark named "$recordName" already exists here.',
               ),
-            ],
-          ),
-        );
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
       }
-      return;
+
+      if (DataIntegrityHelpers.isRecordNameInTrash(
+        recordName,
+        widget.record.folderId,
+        recordsProvider,
+      )) {
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Bookmark in Recycle Bin'),
+              content: Text(
+                'A bookmark named "$recordName" is currently in the Recycle Bin. Restore or permanently delete it before reusing this name.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
     }
 
-    if (urlText != widget.record.url &&
-        DataIntegrityHelpers.isRecordUrlDuplicate(
-          urlText,
-          widget.record.folderId,
-          recordsProvider,
-        )) {
-      if (mounted) {
-        await showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Duplicate URL'),
-            content: Text(
-              'The URL "$urlText" is already saved in this folder.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
+    if (urlText != widget.record.url) {
+      if (DataIntegrityHelpers.isRecordUrlDuplicate(
+        urlText,
+        widget.record.folderId,
+        recordsProvider,
+      )) {
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Duplicate URL'),
+              content: Text(
+                'The URL "$urlText" is already saved in this folder.',
               ),
-            ],
-          ),
-        );
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
       }
-      return;
+
+      if (DataIntegrityHelpers.isRecordUrlInTrash(
+        urlText,
+        widget.record.folderId,
+        recordsProvider,
+      )) {
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('URL in Recycle Bin'),
+              content: Text(
+                'The URL "$urlText" is currently in the Recycle Bin for this folder. Restore or permanently delete it before reusing this URL.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
     }
 
     try {
@@ -327,6 +381,9 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
         lastSynced: widget.record.lastSynced,
       );
 
+      // Update the record first so a UNIQUE collision aborts before mutating tags
+      await recordsProvider.updateRecord(updatedRecord);
+
       for (final tag in addedTags) {
         if (tag.id != null) {
           await tagsProvider.attachTag(tag.id!, bookmarkId);
@@ -339,7 +396,9 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
         }
       }
 
-      await recordsProvider.updateRecord(updatedRecord);
+      if (addedTags.isNotEmpty || removedTags.isNotEmpty) {
+        await recordsProvider.loadRecordsByFolder(widget.record.folderId);
+      }
 
       if (mounted) {
         Navigator.pop(context);
@@ -357,11 +416,19 @@ class _EditRecordSheetState extends State<EditRecordSheet> {
         '[EDIT RECORD]: Failed to update bookmark ${widget.record.id}: $e\n$stack',
       );
       if (mounted) {
+        final isCollision = DataIntegrityHelpers.isUniqueConstraintError(e);
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Error'),
-            content: const Text('Failed to update bookmark. Please try again.'),
+            title: Text(isCollision ? 'Duplicate Bookmark' : 'Error'),
+            content: Text(
+              isCollision
+                  ? DataIntegrityHelpers.friendlyUniqueErrorMessage(
+                      e,
+                      itemType: 'bookmark',
+                    )
+                  : 'Failed to update bookmark. Please try again.',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),

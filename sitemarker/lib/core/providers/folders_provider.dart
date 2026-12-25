@@ -11,9 +11,6 @@ class FoldersProvider extends ChangeNotifier {
   List<SmFolder> _rootFolders = [];
   List<SmFolder> get rootFolders => _rootFolders;
 
-  // List<SmFolder> _currentSubDirs = [];
-  // List<SmFolder> get currentSubDirs => _currentSubDirs;
-
   final Map<int, List<SmFolder>> _subDirsCache = {};
   List<SmFolder> getSubDirs(int parentId) => _subDirsCache[parentId] ?? [];
 
@@ -112,6 +109,7 @@ class FoldersProvider extends ChangeNotifier {
         LogLevel.error,
         '[FOLDER PROVIDER]: Failed creating folder. Error: $e\n$stack',
       );
+      rethrow;
     }
   }
 
@@ -133,6 +131,7 @@ class FoldersProvider extends ChangeNotifier {
         LogLevel.error,
         '[FOLDER PROVIDER]: Failed to rename folder. Error: $e\n$stack',
       );
+      rethrow;
     }
   }
 
@@ -161,7 +160,7 @@ class FoldersProvider extends ChangeNotifier {
     } catch (e, stack) {
       log.log(
         LogLevel.error,
-        '[FOLDER PROVIDER]: Failed to send record to trash. Error: $e\n$stack',
+        '[FOLDER PROVIDER]: Failed to send folder to trash. Error: $e\n$stack',
       );
     }
   }
@@ -186,8 +185,11 @@ class FoldersProvider extends ChangeNotifier {
     } catch (e, stack) {
       log.log(
         LogLevel.error,
-        '[FOLDER PROVIDER]: Failed to restore folder from tash. Error: $e\n$stack',
+        '[FOLDER PROVIDER]: Failed to restore folder from trash. Error: $e\n$stack',
       );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -206,8 +208,11 @@ class FoldersProvider extends ChangeNotifier {
     } catch (e, stack) {
       log.log(
         LogLevel.error,
-        '[FOLDER PROVIDER]: Failed to perma delete record. Error: $e\n$stack',
+        '[FOLDER PROVIDER]: Failed to perma delete folder. Error: $e\n$stack',
       );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 }

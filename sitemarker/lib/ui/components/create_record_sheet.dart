@@ -74,7 +74,6 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
   Future<void> _showNewTagDialog() async {
     final tagController = TextEditingController();
 
-    // 1. Await the dialog to return a String (or null if cancelled)
     final String? newTag = await showDialog<String>(
       context: context,
       useRootNavigator: false,
@@ -95,7 +94,7 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx), // Pops with null
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -106,12 +105,10 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
       ),
     );
 
-    // 2. Safely delay disposal so the dialog animation can finish
     Future.delayed(const Duration(milliseconds: 300), () {
       tagController.dispose();
     });
 
-    // 3. Handle the DB insertion cleanly outside the dialog's lifecycle
     if (newTag != null && newTag.trim().isNotEmpty) {
       await _addNewTag(newTag.trim());
     }
@@ -132,9 +129,11 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
 
     if (existingTag == null) {
       final newId = await tagsProvider.createTag(cleanedTag);
-      existingTag = SmTag(id: newId!, name: cleanedTag);
+      if (newId == null) return;
+      existingTag = SmTag(id: newId, name: cleanedTag);
     }
 
+    if (!mounted) return;
     setState(() {
       if (!_selectedTags.any((t) => t.id == existingTag!.id)) {
         _selectedTags.add(existingTag!);
@@ -152,13 +151,11 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
     final recordsProvider = context.read<RecordsProvider>();
     final tagsProvider = context.read<TagsProvider>();
 
-    final isNameDuplicate = DataIntegrityHelpers.isRecordNameDuplicate(
+    if (DataIntegrityHelpers.isRecordNameDuplicate(
       recordName,
       widget.folderId,
       recordsProvider,
-    );
-
-    if (isNameDuplicate) {
+    )) {
       if (mounted) {
         await showDialog(
           context: context,
@@ -179,13 +176,36 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
       return;
     }
 
-    final isUrlDuplicate = DataIntegrityHelpers.isRecordUrlDuplicate(
+    if (DataIntegrityHelpers.isRecordNameInTrash(
+      recordName,
+      widget.folderId,
+      recordsProvider,
+    )) {
+      if (mounted) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Bookmark in Recycle Bin'),
+            content: Text(
+              'A bookmark named "$recordName" is currently in the Recycle Bin. Restore or permanently delete it before reusing this name.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    if (DataIntegrityHelpers.isRecordUrlDuplicate(
       urlText,
       widget.folderId,
       recordsProvider,
-    );
-
-    if (isUrlDuplicate) {
+    )) {
       if (mounted) {
         await showDialog(
           context: context,
@@ -193,6 +213,31 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
             title: const Text('Duplicate URL'),
             content: Text(
               'The URL "$urlText" is already saved in this folder.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    if (DataIntegrityHelpers.isRecordUrlInTrash(
+      urlText,
+      widget.folderId,
+      recordsProvider,
+    )) {
+      if (mounted) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('URL in Recycle Bin'),
+            content: Text(
+              'The URL "$urlText" is currently in the Recycle Bin for this folder. Restore or permanently delete it before adding it again.',
             ),
             actions: [
               TextButton(
@@ -224,26 +269,38 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
         lastSynced: null,
       );
 
-      await recordsProvider.addRecord(record);
+      final recordId = await recordsProvider.addRecord(record);
 
-      int recordId = recordsProvider.creationId;
-      if (recordId != -1) {
-        for (final tag in _selectedTags) {
+      for (final tag in _selectedTags) {
+        if (tag.id != null) {
           await tagsProvider.attachTag(tag.id!, recordId);
         }
       }
 
+      await recordsProvider.loadRecordsByFolder(widget.folderId);
+
       if (mounted) {
-        recordsProvider.loadRecordsByFolder(widget.folderId);
         Navigator.pop(context);
       }
-    } catch (e) {
+    } catch (e, stack) {
+      LogManager.instance.log(
+        LogLevel.error,
+        '[CREATE RECORD]: Failed to save bookmark "$recordName": $e\n$stack',
+      );
       if (mounted) {
+        final isCollision = DataIntegrityHelpers.isUniqueConstraintError(e);
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Error'),
-            content: const Text('Failed to save bookmark. Please try again.'),
+            title: Text(isCollision ? 'Duplicate Bookmark' : 'Error'),
+            content: Text(
+              isCollision
+                  ? DataIntegrityHelpers.friendlyUniqueErrorMessage(
+                      e,
+                      itemType: 'bookmark',
+                    )
+                  : 'Failed to save bookmark. Please try again.',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -411,13 +468,13 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
 
                     String input = value.trim();
 
-                    // 1. Enforce that the user provided a scheme
+                    // Enforce that the user provided a scheme
                     final uri = Uri.tryParse(input);
                     if (uri == null || !uri.hasScheme || uri.scheme.isEmpty) {
                       return 'URL must include a scheme (e.g., https://)';
                     }
 
-                    // 2. Email validation
+                    // Email validation
                     if (input.startsWith('mailto:')) {
                       final email = input.substring(7);
                       if (validators.isEmail(email)) {
@@ -426,7 +483,7 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
                       return 'Invalid email address';
                     }
 
-                    // 3. Strict TOR Onion validation (V3 Spec)
+                    // Strict TOR Onion validation (V3 Spec)
                     if (input.contains('.onion')) {
                       // Requires scheme://, exactly 56 base32 chars, .onion, optional path
                       final onionRegex = RegExp(
@@ -438,7 +495,7 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
                       return 'Invalid TOR V3 onion link';
                     }
 
-                    // 4. Standard Web URL validation (enforce protocol)
+                    // Standard Web URL validation (enforce protocol)
                     if (!validators.isURL(input, requireProtocol: true)) {
                       return 'Enter a valid URL';
                     }

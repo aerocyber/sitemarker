@@ -8,12 +8,9 @@ class RecordsProvider extends ChangeNotifier {
 
   int _creationId = -1;
   int get creationId => _creationId;
-  LogManager log = LogManager.instance;
+  final LogManager log = LogManager.instance;
 
   RecordsProvider(this._repo);
-
-  // List<SmRecord> _currentRecords = [];
-  // List<SmRecord> get currentRecords => _currentRecords;
 
   final Map<int, List<SmRecord>> _recordsCache = {};
   List<SmRecord> getRecordsForFolder(int folderId) =>
@@ -24,14 +21,6 @@ class RecordsProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
-
-  // Future<void> loadActiveRecords() async {
-  //   _isLoading = true;
-  //   notifyListeners();
-  //   _currentRecords = await _repo.getActiveRecords();
-  //   _isLoading = false;
-  //   notifyListeners();
-  // }
 
   Future<void> loadRecordsByFolder(int folderId) async {
     log.log(
@@ -77,12 +66,14 @@ class RecordsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> addRecord(SmRecord record) async {
+  Future<int> addRecord(SmRecord record) async {
     log.log(
       LogLevel.debug,
       '[RECORDS PROVIDER]: Received request to addRecord',
     );
+    _creationId = -1;
     _isLoading = true;
+    notifyListeners();
     try {
       _creationId = await _repo.addRecord(record);
 
@@ -91,11 +82,14 @@ class RecordsProvider extends ChangeNotifier {
           record.folderId,
         );
       }
+      return _creationId;
     } catch (e, stack) {
+      _creationId = -1;
       log.log(
         LogLevel.error,
         '[RECORDS PROVIDER]: Failed to add record. Error: $e\n$stack',
       );
+      rethrow;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -105,7 +99,7 @@ class RecordsProvider extends ChangeNotifier {
   Future<void> updateRecord(SmRecord record) async {
     log.log(
       LogLevel.debug,
-      '[RECORDS PROVIDER]: Recieved request to updateRecord',
+      '[RECORDS PROVIDER]: Received request to updateRecord',
     );
     try {
       await _repo.updateRecord(record);
@@ -115,6 +109,7 @@ class RecordsProvider extends ChangeNotifier {
         LogLevel.error,
         '[RECORDS PROVIDER]: Failed to update record. Error: $e\n$stack',
       );
+      rethrow;
     }
   }
 
@@ -149,7 +144,7 @@ class RecordsProvider extends ChangeNotifier {
   Future<void> restoreFromTrash(SmRecord record) async {
     log.log(
       LogLevel.debug,
-      '[RECORDS PROVIDER]: Received request to requestFromTrash',
+      '[RECORDS PROVIDER]: Received request to restoreFromTrash',
     );
 
     _isLoading = true;
@@ -192,23 +187,6 @@ class RecordsProvider extends ChangeNotifier {
     }
   }
 
-  // Future<List<SmRecord>> searchRecords(String query) async {
-  //   log.log(
-  //     LogLevel.debug,
-  //     '[RECORDS PROVIDER]: Received request for searchRecords',
-  //   );
-  //   try {
-  //     if (query.trim().isEmpty) return [];
-  //     return await _repo.searchRecords(query.trim());
-  //   } catch (e, stack) {
-  //     log.log(
-  //       LogLevel.error,
-  //       '[RECORDS PROVIDER]: Failed to search records. Error: $e\n$stack',
-  //     );
-  //     return []; // Fallback for the function signature
-  //   }
-  // }
-
   Future<List<SmRecord>> searchAdvanced({
     String? nameQuery,
     String? urlQuery,
@@ -231,7 +209,7 @@ class RecordsProvider extends ChangeNotifier {
         LogLevel.error,
         '[RECORDS PROVIDER]: Error searching for records. Error: $e\n$stack',
       );
-      return []; // Fallback for function return type (function signature)
+      return [];
     }
   }
 

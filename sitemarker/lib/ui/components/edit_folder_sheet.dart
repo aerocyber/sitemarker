@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import 'package:sitemarker/core/data_types/sm_folder.dart';
+import 'package:sitemarker/core/logging/logger.dart';
 import 'package:sitemarker/core/providers/folders_provider.dart';
 import 'package:sitemarker/helpers/helpers_data_integrity.dart';
 
@@ -60,11 +61,12 @@ class _EditFolderSheetState extends State<EditFolderSheet> {
 
     final newName = _nameController.text.trim();
     final foldersProvider = context.read<FoldersProvider>();
+    final parentId = widget.folder.parentId ?? 1;
 
     if (newName != widget.folder.name) {
       final isDuplicate = DataIntegrityHelpers.isFolderNameDuplicate(
         newName,
-        widget.folder.parentId ?? 1,
+        parentId,
         foldersProvider,
       );
 
@@ -87,7 +89,63 @@ class _EditFolderSheetState extends State<EditFolderSheet> {
         return;
       }
 
-      await foldersProvider.renameFolder(widget.folder, newName);
+      if (DataIntegrityHelpers.isFolderNameInTrash(
+        newName,
+        parentId,
+        foldersProvider,
+      )) {
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Folder in Recycle Bin'),
+              content: Text(
+                'A folder named "$newName" is currently in the Recycle Bin. Restore or permanently delete it before reusing this name.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
+
+      try {
+        await foldersProvider.renameFolder(widget.folder, newName);
+      } catch (e, stack) {
+        LogManager.instance.log(
+          LogLevel.error,
+          '[EDIT FOLDER]: Failed to rename folder ${widget.folder.id} to "$newName": $e\n$stack',
+        );
+        if (mounted) {
+          final isCollision = DataIntegrityHelpers.isUniqueConstraintError(e);
+          await showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(isCollision ? 'Duplicate Folder' : 'Error'),
+              content: Text(
+                isCollision
+                    ? DataIntegrityHelpers.friendlyUniqueErrorMessage(
+                        e,
+                        itemType: 'folder',
+                      )
+                    : 'Failed to update folder. Please try again.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
     }
 
     if (mounted) {
