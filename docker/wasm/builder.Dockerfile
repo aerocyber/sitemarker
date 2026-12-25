@@ -3,7 +3,7 @@
 FROM quay.io/fedora/fedora-minimal:44 AS base
 
 ENV PATH="/opt/flutter/bin:${PATH}"
-ENV FLUTTER_VERSION="3.47.8"
+ENV FLUTTER_VERSION="3.50.4"
 
 # dnf is a slow tool. Force it to be quicker!
 RUN echo "max_parallel_downloads=20" >> /etc/dnf/dnf.conf

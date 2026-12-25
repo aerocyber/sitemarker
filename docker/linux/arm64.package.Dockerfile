@@ -5,7 +5,7 @@ FROM --platform=linux/arm64 ubuntu:20.04 AS base
 ARG GPG_KEY_ID
 
 ENV PATH="/opt/flutter/bin:${PATH}"
-ENV FLUTTER_VERSION="3.47.8"
+ENV FLUTTER_VERSION="3.50.4"
 ENV GPG_KEY_ID=${GPG_KEY_ID}
 ENV DEBIAN_FRONTEND=noninteractive
 

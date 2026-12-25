@@ -5,7 +5,7 @@ FROM ubuntu:26.10 AS base
 ARG KEY_ALIAS
 
 ENV PATH="/opt/flutter/bin:${PATH}"
-ENV FLUTTER_VERSION="3.47.8"
+ENV FLUTTER_VERSION="3.50.4"
 ENV JAVA_VERSION=17
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -38,7 +38,7 @@ RUN cd /opt/ && \
     rm flutter_linux_${FLUTTER_VERSION}-stable.tar.xz
 
 RUN useradd -m -u 1001 builder && \
-    chown -R builder:builder /opt/flutter && \
+    chown -R builder:builder /opt/flutter /opt/android-sdk && \
     mkdir -p /app && \
     chown -R builder:builder /app
 

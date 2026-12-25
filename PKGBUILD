@@ -9,7 +9,7 @@ license=('Apache-2.0')
 depends=('gtk3' 'sqlite' 'glibc')
 makedepends=('clang' 'cmake' 'ninja' 'pkgconf' 'git' 'unzip' 'curl' 'patchelf')
 
-_flutter_ver="3.47.8"
+_flutter_ver="3.50.4"
 
 source=(
   "$pkgname-$pkgver.tar.gz::https://github.com/aerocyber/$pkgname/archive/refs/tags/$pkgver.tar.gz"
@@ -19,7 +19,7 @@ source=(
 # Replace the first 'SKIP' with the real sha256sum (via updpkgsums) once tag 4.0.0 is pushed
 sha256sums=(
   'SKIP'
-  'baf7dcc5a3dbba60fe863bf493a6cf203195621f7786eaa5a1bba02cd0d87dd2'
+  '42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468'
 )
 
 build() {
