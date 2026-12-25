@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -13,8 +14,10 @@ import 'package:sitemarker/core/repos/tags_repo.dart';
 import 'package:sitemarker/core/util/bookmark_transfer.dart';
 import 'package:sitemarker/core/util/file_io_helper.dart';
 import 'package:sitemarker/core/util/update_checker.dart';
+import 'package:sitemarker/helpers/log_export/log_export_helper.dart';
 import 'package:sitemarker/ui/components/import_summary_dialog.dart';
 import 'package:sitemarker/ui/components/update_dialog.dart';
+import 'package:toastification/toastification.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -36,6 +39,73 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _packageInfoFuture = PackageInfo.fromPlatform();
   }
 
+  void _showAppToast({
+    required String message,
+    ToastificationType type = ToastificationType.info,
+    Icon? icon,
+  }) {
+    if (!mounted) return;
+    toastification.show(
+      type: type,
+      style: ToastificationStyle.simple,
+      title: Text(message),
+      autoCloseDuration: const Duration(seconds: 3),
+      alignment: Alignment.bottomCenter,
+      icon: icon,
+    );
+  }
+
+  Widget _buildExportLogsTile(BuildContext context) {
+    final isWebTarget = kIsWeb || kIsWasm;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16.0,
+        vertical: 4.0,
+      ),
+      leading: const Icon(Icons.download_outlined),
+      title: const Text(
+        'Export logs',
+        style: TextStyle(fontWeight: FontWeight.w500),
+      ),
+      subtitle: Text(
+        isWebTarget
+            ? 'Logs stream to browser console on web'
+            : 'Save sitemarker_logs_export.zip',
+      ),
+      enabled: !isWebTarget,
+      onTap: isWebTarget
+          ? null
+          : () async {
+              final result = await LogExportHelper.exportLogs();
+              if (!context.mounted) return;
+
+              switch (result.outcome) {
+                case LogExportOutcome.unavailable:
+                  _showAppToast(
+                    message: 'No log files available to export.',
+                    type: ToastificationType.warning,
+                  );
+                case LogExportOutcome.cancelled:
+                  _showAppToast(
+                    message: 'Log export cancelled.',
+                    type: ToastificationType.info,
+                  );
+                case LogExportOutcome.exported:
+                  _showAppToast(
+                    message: 'Logs exported to ${result.destination}',
+                    type: ToastificationType.success,
+                  );
+                case LogExportOutcome.failed:
+                  _showAppToast(
+                    message: 'Failed to export logs: ${result.error}',
+                    type: ToastificationType.error,
+                  );
+              }
+            },
+    );
+  }
+
   String _buildExportFileName(String extension) {
     final now = DateTime.now().toLocal();
     String pad(int n) => n.toString().padLeft(2, '0');
@@ -48,18 +118,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final num = int.tryParse(rawBuildNumber?.trim() ?? '');
     if (num == null) return null;
     return num.isEven;
-  }
-
-  void _showSnackBar(String message, {bool isError = false}) {
-    if (!mounted) return;
-    final colorScheme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? colorScheme.error : null,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   BookmarkTransferService _createTransferService() => BookmarkTransferService(
@@ -120,7 +178,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         level,
         '[SETTINGS]: Transfer (${action.name}) failed: $e\n$stack',
       );
-      _showSnackBar(_friendlyTransferError(action, e), isError: true);
+      if (mounted) {
+        _showAppToast(
+          message: _friendlyTransferError(action, e),
+          type: ToastificationType.error,
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _activeTransfer = null);
@@ -143,7 +206,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           LogLevel.warning,
           '[SETTINGS]: Rejected non-OMIO file during import: ${picked.name}',
         );
-        _showSnackBar('Please select a valid .omio file.', isError: true);
+        if (mounted) {
+          _showAppToast(
+            message: 'Please select a valid .omio file.',
+            type: ToastificationType.warning,
+          );
+        }
         return;
       }
 
@@ -166,8 +234,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           content: omioJson,
         );
 
-        if (saved) {
-          _showSnackBar('Bookmarks exported to OMIO.');
+        if (saved && mounted) {
+          _showAppToast(
+            message: 'Bookmarks exported to OMIO.',
+            type: ToastificationType.success,
+          );
         }
       });
 
@@ -198,8 +269,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           content: htmlOutput,
         );
 
-        if (saved) {
-          _showSnackBar('Bookmarks exported to HTML.');
+        if (saved && mounted) {
+          _showAppToast(
+            message: 'Bookmarks exported to HTML.',
+            type: ToastificationType.success,
+          );
         }
       });
 
@@ -527,44 +601,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
             borderRadius: BorderRadius.circular(16.0),
           ),
           clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 4.0,
-            ),
-            leading: const Icon(Icons.bug_report_outlined),
-            title: const Text(
-              'Log Level',
-              style: TextStyle(fontWeight: FontWeight.w500),
-            ),
-            subtitle: Text('Current: ${_formatLogLevel(settings.logLevel)}'),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<LogLevel>(
-                  value: settings.logLevel,
-                  isDense: true,
-                  focusColor: Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                  icon: const Icon(Icons.arrow_drop_down_rounded),
-                  items: LogLevel.values.map((level) {
-                    return DropdownMenuItem<LogLevel>(
-                      value: level,
-                      child: Text(_formatLogLevel(level)),
-                    );
-                  }).toList(),
-                  onChanged: (newLevel) {
-                    if (newLevel != null) {
-                      settings.setLogLevel(newLevel);
-                    }
-                  },
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 4.0,
+                ),
+                leading: const Icon(Icons.bug_report_outlined),
+                title: const Text(
+                  'Log Level',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
+                subtitle: Text(
+                  'Current: ${_formatLogLevel(settings.logLevel)}',
+                ),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<LogLevel>(
+                      value: settings.logLevel,
+                      isDense: true,
+                      focusColor: Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      icon: const Icon(Icons.arrow_drop_down_rounded),
+                      items: LogLevel.values.map((level) {
+                        return DropdownMenuItem<LogLevel>(
+                          value: level,
+                          child: Text(_formatLogLevel(level)),
+                        );
+                      }).toList(),
+                      onChanged: (newLevel) {
+                        if (newLevel != null) {
+                          settings.setLogLevel(newLevel);
+                        }
+                      },
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _buildExportLogsTile(context),
+            ],
           ),
         ),
 

@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 enum LogLevel { debug, info, warning, error, fatal }
 
@@ -15,9 +15,11 @@ class LogManager {
   LogLevel _currentLogLevel = LogLevel.info;
   final int _maxFileSizeBytes = 5 * 1024 * 1024; // 5MB deterministic limit
 
-  late Directory _logsDir;
-  late File _currentLog;
-  late File _bkpLog;
+  Directory? _logsDir;
+  File? _currentLog;
+  File? _bkpLog;
+
+  bool get _supportsFileLogging => !(kIsWeb || kIsWasm);
 
   // Queue state
   final _logStreamController = StreamController<String>();
@@ -40,16 +42,17 @@ class LogManager {
   Future<void> initialize(LogLevel savedUserSetting) async {
     _currentLogLevel = savedUserSetting;
 
-    if (kIsWasm || kIsWeb) {
+    if (!_supportsFileLogging) {
       _logStreamController.stream.listen(_onLogReceived);
       return;
     }
 
     final supportDir = await getApplicationSupportDirectory();
-    _logsDir = Directory(p.join(supportDir.path, 'sitemarker', 'logs'));
+    final logsDir = Directory(p.join(supportDir.path, 'sitemarker', 'logs'));
+    _logsDir = logsDir;
 
-    if (!await _logsDir.exists()) {
-      await _logsDir.create(recursive: true);
+    if (!await logsDir.exists()) {
+      await logsDir.create(recursive: true);
     }
 
     String fname = 'sitemarker';
@@ -57,15 +60,15 @@ class LogManager {
       fname += '-DEBUG';
     }
 
-    _currentLog = File('${_logsDir.path}/$fname.log');
-    _bkpLog = File('${_logsDir.path}/$fname.log.bkp');
+    _currentLog = File(p.join(logsDir.path, '$fname.log'));
+    _bkpLog = File(p.join(logsDir.path, '$fname.log.bkp'));
 
     // Startup rotation (keep exactly 2 files - current log and the previous log)
     await _rotateLogs();
 
     if (kDebugMode) {
-      debugPrint('Logs location: ${_currentLog.absolute}');
-      debugPrint('Backup logs location: ${_bkpLog.absolute}');
+      debugPrint('Logs location: ${_currentLog!.absolute}');
+      debugPrint('Backup logs location: ${_bkpLog!.absolute}');
       debugPrint('Logging level: $_currentLogLevel');
     }
 
@@ -80,15 +83,19 @@ class LogManager {
 
   /// The Deterministic Rotation Logic
   Future<void> _rotateLogs() async {
-    if (await _currentLog.exists()) {
+    final currentLog = _currentLog;
+    final bkpLog = _bkpLog;
+    if (currentLog == null || bkpLog == null) return;
+
+    if (await currentLog.exists()) {
       // Overwrite the old backup with the current log
-      if (await _bkpLog.exists()) {
-        await _bkpLog.delete();
+      if (await bkpLog.exists()) {
+        await bkpLog.delete();
       }
-      await _currentLog.rename(_bkpLog.path);
+      await currentLog.rename(bkpLog.path);
     }
     // Create a fresh current log
-    await _currentLog.create();
+    await currentLog.create();
   }
 
   /// The Public Logging API
@@ -111,13 +118,13 @@ class LogManager {
   /// The Non-Blocking Writer Loop
   Future<void> _onLogReceived(String message) async {
     _writeBuffer.add(message);
-    _processBuffer();
+    unawaited(_processBuffer());
   }
 
   Future<void> _processBuffer() async {
-    // Dump the logs to console if running the web version of Sitemarker
-    if (kIsWeb || kIsWasm) {
-      for (var msg in _writeBuffer) {
+    // Dump the logs to console if running the web/WASM version of Sitemarker
+    if (!_supportsFileLogging) {
+      for (final msg in _writeBuffer) {
         debugPrint(msg);
       }
       _writeBuffer.clear();
@@ -128,27 +135,26 @@ class LogManager {
     _isWriting = true;
 
     try {
+      final currentLog = _currentLog;
+      if (currentLog == null) return;
+
       final batch = _writeBuffer.join('');
       _writeBuffer.clear();
 
       // Enforce deterministic size during active sessions
-      if (await _currentLog.exists() &&
-          (await _currentLog.length()) >= _maxFileSizeBytes) {
+      if (await currentLog.exists() &&
+          (await currentLog.length()) >= _maxFileSizeBytes) {
         await _rotateLogs();
       }
 
-      await _currentLog.writeAsString(
-        batch,
-        mode: FileMode.append,
-        flush: true,
-      );
+      await currentLog.writeAsString(batch, mode: FileMode.append, flush: true);
     } catch (e) {
-      print('Disk write failed: $e');
+      debugPrint('Disk write failed: $e');
     } finally {
       _isWriting = false;
       // Flush anything that arrived while writing
       if (_writeBuffer.isNotEmpty) {
-        _processBuffer();
+        unawaited(_processBuffer());
       }
     }
   }
@@ -156,20 +162,47 @@ class LogManager {
   /// UI Export Methods (Helper functions)
 
   /// Returns the actual File objects separately (e.g., for standard share sheets)
-  Future<Map<String, File?>> exportSeparately() async {
+  Future exportSeparately() async {
     final Map<String, File?> availableLogs = {
-      "Backup Log": null,
-      "Current Log": null,
+      'Backup Log': null,
+      'Current Log': null,
     };
-    if (await _currentLog.exists()) availableLogs["Current Log"] = _currentLog;
-    if (await _bkpLog.exists()) availableLogs["Backup Log"] = _bkpLog;
+    if (!_supportsFileLogging) return availableLogs;
+
+    final currentLog = _currentLog;
+    final bkpLog = _bkpLog;
+
+    if (currentLog != null && await currentLog.exists()) {
+      availableLogs['Current Log'] = currentLog;
+    }
+    if (bkpLog != null && await bkpLog.exists()) {
+      availableLogs['Backup Log'] = bkpLog;
+    }
     return availableLogs;
   }
 
   /// Zips both logs into a single package for API upload or UI dumping
   Future<File?> exportAsZip() async {
+    if (!_supportsFileLogging) return null;
+
+    final logsDir = _logsDir;
+    final currentLog = _currentLog;
+    final bkpLog = _bkpLog;
+    if (logsDir == null) return null;
+
+    // Flush any buffered log lines before archiving
+    if (_writeBuffer.isNotEmpty) {
+      await _processBuffer();
+    }
+
+    final filesToZip = <File>[
+      if (currentLog != null && await currentLog.exists()) currentLog,
+      if (bkpLog != null && await bkpLog.exists()) bkpLog,
+    ];
+    if (filesToZip.isEmpty) return null;
+
     try {
-      final zipPath = '${_logsDir.path}/sitemarker_logs_export.zip';
+      final zipPath = p.join(logsDir.path, 'sitemarker_logs_export.zip');
       final zipFile = File(zipPath);
 
       if (await zipFile.exists()) {
@@ -179,14 +212,11 @@ class LogManager {
       final encoder = ZipFileEncoder();
       encoder.create(zipPath);
 
-      if (await _currentLog.exists()) {
-        encoder.addFile(_currentLog);
-      }
-      if (await _bkpLog.exists()) {
-        encoder.addFile(_bkpLog);
+      for (final file in filesToZip) {
+        await encoder.addFile(file);
       }
 
-      encoder.close();
+      await encoder.close();
       return zipFile;
     } catch (e) {
       log(LogLevel.error, 'Failed to create zip export: $e');
@@ -194,14 +224,20 @@ class LogManager {
     }
   }
 
-  void dispose() async {
+  Future<void> dispose() async {
     await _logStreamController.close();
+
+    if (!_supportsFileLogging) {
+      _writeBuffer.clear();
+      return;
+    }
 
     if (_writeBuffer.isNotEmpty) {
       final batch = _writeBuffer.join('');
       _writeBuffer.clear();
-      if (await _currentLog.exists()) {
-        await _currentLog.writeAsString(
+      final currentLog = _currentLog;
+      if (currentLog != null && await currentLog.exists()) {
+        await currentLog.writeAsString(
           batch,
           mode: FileMode.append,
           flush: true,
