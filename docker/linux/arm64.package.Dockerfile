@@ -22,7 +22,7 @@ FROM extension AS flutter
 
 RUN git clone --branch "${FLUTTER_VERSION}" --depth 1 https://github.com/flutter/flutter.git /opt/flutter
 
-RUN useradd -m -u 1000 builder && \
+RUN useradd -m -u 1001 builder && \
     chown -R builder:builder /opt/flutter && \
     mkdir -p /app && \
     chown -R builder:builder /app
