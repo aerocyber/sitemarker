@@ -1,2 +1,0 @@
-## Paths Used By Sitemarker
-
