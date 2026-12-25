@@ -28,17 +28,19 @@ export default defineConfig({
             { icon: 'gitlab', label: 'GitLab', href: 'https://gitlab.com/aerocyber/sitemarker' },
         ],
         sidebar: [
-            {
-                label: 'Installation Guide',
-                items: [
-                    // Each item here is one entry in the navigation menu.
-                    { label: 'Install on Android', slug: 'installation/android' },
-                ],
-            },
-            {
-                label: 'Reference',
-                items: [{ autogenerate: { directory: 'reference' } }],
-            },
+           {
+               label: 'Get Sitemarker',
+               link: '/download/'
+           },
+           {
+               label: 'Using Sitemarker',
+               collapsed: true,
+               items: [{
+                   autogenerate: {
+                       directory: 'usage',
+                   }
+               }]
+           },
         ],
     }), icon()],
 });
