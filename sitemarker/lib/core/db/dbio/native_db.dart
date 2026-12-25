@@ -1,9 +1,10 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 
 /// Initialize the connection to db.
 DatabaseConnection connect() {
@@ -21,33 +22,38 @@ DatabaseConnection connect() {
 /// Get the db file.
 Future<File> get getDatabaseFile async {
   final dbPath = await getPath();
-
   return File(dbPath);
 }
 
 /// Get the path to db file.
 Future<String> getPath() async {
-  String fileName = 'sitemarker';
-  String filePath;
-  if (!kReleaseMode) {
-    fileName += '-debugdb';
-    // print("Using debug database file: $fileName.db");
-  }
-  if (Platform.environment["XDG_DATA_HOME"] != null) {
-    filePath = File(
-      "${Platform.environment["XDG_DATA_HOME"]}/$fileName.db",
-    ).path;
-  } else if (Platform.environment['SNAP_USER_COMMON'] != null) {
-    filePath = File(
-      "${Platform.environment["SNAP_USER_COMMON"]}/$fileName.db",
-    ).path;
+  final fileName = kReleaseMode ? 'sitemarker.db' : 'sitemarker-debugdb.db';
+  final Directory dbDir;
+
+  if (Platform.isLinux) {
+    final snapCommon = Platform.environment['SNAP_USER_COMMON']?.trim();
+    final xdgDataHome = Platform.environment['XDG_DATA_HOME']?.trim();
+
+    if (snapCommon != null && snapCommon.isNotEmpty) {
+      dbDir = Directory('$snapCommon/sitemarker');
+    } else if (xdgDataHome != null && xdgDataHome.isNotEmpty) {
+      dbDir = Directory('$xdgDataHome/sitemarker');
+    } else {
+      final appSupport = await getApplicationSupportDirectory();
+      dbDir = Directory('${appSupport.path}/sitemarker');
+    }
   } else {
-    filePath = File(
-      "${(await getApplicationSupportDirectory()).path}/$fileName.db",
-    ).path;
+    dbDir = await getApplicationSupportDirectory();
   }
+
+  if (!await dbDir.exists()) {
+    await dbDir.create(recursive: true);
+  }
+
+  final filePath = '${dbDir.path}${Platform.pathSeparator}$fileName';
+
   if (!kReleaseMode) {
-    print("Using debug database file: $filePath");
+    debugPrint('Using debug database file: $filePath');
   }
 
   return filePath;
