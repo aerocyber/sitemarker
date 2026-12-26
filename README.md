@@ -10,7 +10,6 @@ An open source bookmark manager written in Flutter
 
 <a href="https://www.buymeacoffee.com/aerocyber" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
-
 ### Code contributions
 
 Code contributions are always welcomed! [Please see the Pull Request Guide in the documentation to how to pull a PR for Sitemarker](./docs/issues_and_pr.md#pull-requests)
@@ -42,6 +41,15 @@ where `dist` is one of the option in `flutter build` subcommands.
 
 Checkout the [releases](https://github.com/aerocyber/sitemarker/releases) page and obtain the latest stable release!
 
+### Linux Compatibility Notice
+
+Prebuilt Linux releases (`.tar.xz`, `.deb`, `.rpm`, and `AppImage`) are compiled against different base environments by architecture:
+
+- **`x86_64` (`amd64`):** Built on **Ubuntu 20.04** (`glibc 2.31+`). Compatible with most modern and older LTS distributions (Ubuntu 20.04+, Debian 11+, Fedora, Arch, etc.).
+- **`arm64` (`aarch64`):** Built on **Ubuntu 24.04** (`glibc 2.39+`), required by the Dart SDK bundled with Flutter `3.50.4`. Older ARM64 distributions (such as Ubuntu 20.04/22.04 or Debian 11/12) may fail to launch with a missing `GLIBC_2.32`–`2.39` error.
+
+If you are on an older `arm64` Linux distribution, please use one of the sandboxed or source-based options instead (such as **Flatpak**, **Snap**, or building from source).
+
 ### Distribution packages
 
 The following packages are (or will be) available via package managers:
@@ -65,9 +73,9 @@ Giving accurate bug report is essential for the continuous development of sitema
 
 The following features are not completed.
 
-* Import/Export of data to/from internal database
-* Sort based on Tags
-* Localization
+- Import/Export of data to/from internal database
+- Sort based on Tags
+- Localization
 
 ## Contribution
 
@@ -81,9 +89,9 @@ Contribution guidelines exist to help contrbutors to make contribution to the ri
 
 There exist different ways to contribute.
 
-* All code commits MUST go to `develop` branch. They must have a mention in the title what the code is for, say `[Feaure Implementation]`, `[Enhancement]`, `[Bug fix]`.
+- All code commits MUST go to `develop` branch. They must have a mention in the title what the code is for, say `[Feaure Implementation]`, `[Enhancement]`, `[Bug fix]`.
 
-* All translations MUST go to `develop` branch. They must mention `[Translation]` in PR title. All translations must be in the `translations` subdirectory in sitemarker dir.
+- All translations MUST go to `develop` branch. They must mention `[Translation]` in PR title. All translations must be in the `translations` subdirectory in sitemarker dir.
 
 The translations can be done by copying `base.json` to your `<locale_code>.json` file and editing them. Please make sure to **_COPY_** and NOT MOVE the base.json file.
 
