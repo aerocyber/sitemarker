@@ -94,11 +94,13 @@ jobs:
         run: rm -rf .ci-secrets
 
       - name: Upload to Launchpad PPA
+        if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name, '-b') && !contains(github.event.release.tag_name, '-rc') }}
         run: |
           sudo apt-get update && sudo apt-get install -y dput
           dput ppa:aerodev/sitemarker out/linux/*_source.changes
 
       - name: Upload and Build SRPM in Fedora Copr
+        if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name, '-b') && !contains(github.event.release.tag_name, '-rc') }}
         env:
           COPR_LOGIN: ${{ secrets.COPR_LOGIN }}
           COPR_USERNAME: ${{ secrets.COPR_USERNAME }}
@@ -200,11 +202,27 @@ jobs:
             --output type=local,dest=out/ \
             .
 
-      - name: Package Web bundle as ZIP
+      - name: Package Web bundle & resolve GHCR tags
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
-          VERSION=$(grep '^version:' sitemarker/pubspec.yaml | awk '{print $2}' | cut -d '+' -f1)
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          (cd out/web && zip -r "../sitemarker-${VERSION}-web.zip" .)
+          TAG="${RELEASE_TAG#v}"
+          IMAGE="ghcr.io/aerocyber/sitemarker-web"
+
+          (cd out/web && zip -r "../sitemarker-${TAG}-web.zip" .)
+
+          if [[ "$TAG" == *-b* ]]; then
+            TAGS="${IMAGE}:${TAG},${IMAGE}:beta"
+          elif [[ "$TAG" == *-rc* ]]; then
+            TAGS="${IMAGE}:${TAG},${IMAGE}:rc"
+          elif [[ "$IS_PRERELEASE" == "true" ]]; then
+            TAGS="${IMAGE}:${TAG},${IMAGE}:beta"
+          else
+            TAGS="${IMAGE}:${TAG},${IMAGE}:stable,${IMAGE}:latest"
+          fi
+
+          echo "GHCR_TAGS=$TAGS" >> "$GITHUB_ENV"
 
       - name: Build and push Web Docker image to GHCR
         uses: docker/build-push-action@v6
@@ -212,9 +230,7 @@ jobs:
           context: .
           file: docker/wasm/server.Dockerfile
           push: true
-          tags: |
-            ghcr.io/aerocyber/sitemarker-web:latest
-            ghcr.io/aerocyber/sitemarker-web:${{ env.VERSION }}
+          tags: ${{ env.GHCR_TAGS }}
 
       - name: Upload Web ZIP to Release
         uses: softprops/action-gh-release@v3
