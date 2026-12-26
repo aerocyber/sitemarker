@@ -7,6 +7,7 @@ class _SettingsKeys {
   // v4.0 keys
   static const themeMode = 'sm_theme_mode';
   static const checkUpdatesOnStart = 'sm_check_updates_on_start';
+  static const releaseChannel = 'sm_release_channel';
   static const logLevel = 'sm_log_level';
   static const migratedV4 = 'sm_settings_migrated_v4';
 
@@ -17,6 +18,7 @@ class _SettingsKeys {
   static const Set<String> allowList = {
     themeMode,
     checkUpdatesOnStart,
+    releaseChannel,
     logLevel,
     migratedV4,
   };
@@ -68,6 +70,12 @@ class SettingsStore {
       orElse: () => SmSettings.defaults.themeMode,
     );
 
+    final rawChannel = _prefs.getString(_SettingsKeys.releaseChannel);
+    final releaseChannel = ReleaseChannel.values.firstWhere(
+      (e) => e.name == rawChannel,
+      orElse: () => SmSettings.defaults.releaseChannel,
+    );
+
     final rawLogLevel = _prefs.getString(_SettingsKeys.logLevel);
     final logLevel = LogLevel.values.firstWhere(
       (e) => e.name == rawLogLevel,
@@ -79,6 +87,7 @@ class SettingsStore {
       checkUpdatesOnStartup:
           _prefs.getBool(_SettingsKeys.checkUpdatesOnStart) ??
           SmSettings.defaults.checkUpdatesOnStartup,
+      releaseChannel: releaseChannel,
       logLevel: logLevel,
     );
   }
@@ -88,6 +97,9 @@ class SettingsStore {
 
   Future<void> writeCheckUpdatesOnStart(bool enabled) =>
       _prefs.setBool(_SettingsKeys.checkUpdatesOnStart, enabled);
+
+  Future<void> writeReleaseChannel(ReleaseChannel channel) =>
+      _prefs.setString(_SettingsKeys.releaseChannel, channel.name);
 
   Future<void> writeLogLevel(LogLevel level) =>
       _prefs.setString(_SettingsKeys.logLevel, level.name);

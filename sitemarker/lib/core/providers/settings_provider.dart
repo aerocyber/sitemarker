@@ -18,6 +18,7 @@ class SettingsProvider extends ChangeNotifier {
 
   ThemeMode get themeMode => _settings.themeMode;
   bool get checkUpdatesOnStart => _settings.checkUpdatesOnStartup;
+  ReleaseChannel get releaseChannel => _settings.releaseChannel;
   LogLevel get logLevel => _settings.logLevel;
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -31,6 +32,13 @@ class SettingsProvider extends ChangeNotifier {
     _settings.toggleCheckUpdatesOnStartup();
     notifyListeners();
     await _store.writeCheckUpdatesOnStart(_settings.checkUpdatesOnStartup);
+  }
+
+  Future<void> setReleaseChannel(ReleaseChannel channel) async {
+    if (_settings.releaseChannel == channel) return;
+    _settings.changeReleaseChannel(channel);
+    notifyListeners();
+    await _store.writeReleaseChannel(channel);
   }
 
   Future<void> setLogLevel(LogLevel level) async {

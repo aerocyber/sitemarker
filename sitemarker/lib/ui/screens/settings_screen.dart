@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:sitemarker/core/data_types/sm_settings.dart';
 import 'package:sitemarker/core/logging/logger.dart';
 import 'package:sitemarker/core/providers/folders_provider.dart';
 import 'package:sitemarker/core/providers/records_provider.dart';
@@ -143,7 +144,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _isCheckingUpdates = true);
 
     try {
-      final result = await UpdateChecker.check();
+      final channel = context.read<SettingsProvider>().releaseChannel;
+      final result = await UpdateChecker.check(channel: channel);
       if (mounted) {
         await showUpdateResultDialog(context, result);
       }
@@ -571,6 +573,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     value: settings.checkUpdatesOnStart,
                     onChanged: (_) => settings.toggleCheckUpdatesOnStart(),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    enabled: settings.checkUpdatesOnStart,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 4.0,
+                    ),
+                    leading: const Icon(Icons.alt_route_outlined),
+                    title: const Text(
+                      'Release Channel',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    subtitle: Text(
+                      settings.checkUpdatesOnStart
+                          ? settings.releaseChannel.description
+                          : 'Enable startup update checks to change channel',
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: settings.checkUpdatesOnStart
+                            ? colorScheme.surfaceContainerHighest
+                            : colorScheme.surfaceContainerHighest.withValues(
+                                alpha: 0.4,
+                              ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<ReleaseChannel>(
+                          value: settings.releaseChannel,
+                          isDense: true,
+                          focusColor: Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          icon: const Icon(Icons.arrow_drop_down_rounded),
+                          items: ReleaseChannel.values.map((channel) {
+                            return DropdownMenuItem<ReleaseChannel>(
+                              value: channel,
+                              child: Text(channel.label),
+                            );
+                          }).toList(),
+                          onChanged: settings.checkUpdatesOnStart
+                              ? (newChannel) {
+                                  if (newChannel != null) {
+                                    settings.setReleaseChannel(newChannel);
+                                  }
+                                }
+                              : null,
+                        ),
+                      ),
+                    ),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(

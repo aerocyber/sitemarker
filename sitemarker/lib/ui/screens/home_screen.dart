@@ -43,10 +43,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // Assuming 1 is your root folder ID
       context.read<FoldersProvider>().loadRootFolders();
       context.read<RecordsProvider>().loadRecordsByFolder(1);
-      final checkEnabled = context.read<SettingsProvider>().checkUpdatesOnStart;
+      final settings = context.read<SettingsProvider>();
 
-      if (checkEnabled) {
-        UpdateChecker.check().then((result) {
+      if (settings.checkUpdatesOnStart) {
+        UpdateChecker.check(channel: settings.releaseChannel).then((result) {
           if (mounted) {
             showUpdateResultDialog(context, result, silentIfUpToDate: true);
           }
