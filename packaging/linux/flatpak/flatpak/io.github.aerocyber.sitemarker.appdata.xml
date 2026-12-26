@@ -1,51 +1,68 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <component type="desktop-application">
   <id>io.github.aerocyber.sitemarker</id>
+  <launchable type="desktop-id">io.github.aerocyber.sitemarker.desktop</launchable>
   <name>Sitemarker</name>
   <summary>An open source bookmark manager</summary>
-  <developer>
+  <developer id="io.github.aerocyber">
     <name>Aero</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <update_contact>aerocyberdev@proton.me</update_contact>
   <description>
-    <p>Bookmarking made elegant</p>
+    <p>Sitemarker is a calm, offline-first open-source bookmark manager for organizing your web links with nested folders, tags, and instant local full-text search. Keep your collection portable with open OMIO and browser-compatible HTML import and export.</p>
   </description>
   <screenshots>
+    <!-- Update the branch/paths below to match committed screenshot URLs on GitHub -->
     <screenshot>
       <caption>Add Records Dark Theme</caption>
-      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/dev/screenshots/sitemarker-dark-add.png</image>
+      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/main/screenshots/sitemarker-dark-add.png</image>
     </screenshot>
     <screenshot type="default">
       <caption>App Home Dark Theme</caption>
-      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/dev/screenshots/sitemarker-dark-home.png</image>
+      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/main/screenshots/sitemarker-dark-home.png</image>
     </screenshot>
     <screenshot>
       <caption>Delete Records Light Theme</caption>
-      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/dev/screenshots/sitemarker-light-delete.png</image>
+      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/main/screenshots/sitemarker-light-delete.png</image>
     </screenshot>
     <screenshot>
       <caption>App Home Light Theme</caption>
-      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/dev/screenshots/sitemarker-light-home.png</image>
+      <image type="source">https://raw.githubusercontent.com/aerocyber/sitemarker/main/screenshots/sitemarker-light-home.png</image>
     </screenshot>
   </screenshots>
   <releases>
-    <release version="3.1.0" date="" type="stable">
+    <release version="4.0.0~rc1" date="2026-12-26" type="development">
+      <url type="details">https://github.com/aerocyber/sitemarker/releases/tag/4.0.0-rc1</url>
       <description>
-        This version comes with a lot of usability improvements. Auto updates are back to Sitemarker.
-        - Importing, exporting and viewing .omio files are now possible
-        - Manually checking for updates has now been made possible
-        - UI improvements
-        - Bug fixes
-        - Performance improvements
-        - Records are now soft deleted and not permanantly deleted. This is one step closer to the complete implementation of Recycle Bin feature
-        - DB migrations for Sitemarker Sync - which will be a PAID service
-        - Dependency updates
+        <p>First release candidate for Sitemarker 4.0.0 — an offline-first rewrite focused on reliability, fast local search, and portable bookmark management. Please report any issues found during testing.</p>
+        <ul>
+          <li>Rebuilt local storage on Drift (SQLite) with automatic v3-to-v4 migration and URL deduplication.</li>
+          <li>Added instant local full-text search (FTS5) across bookmark titles, URLs, and notes.</li>
+          <li>Added a Recycle Bin for deleted bookmarks and folders with safe parent-folder restoration and 60-day auto-purge.</li>
+          <li>Added portable OMIO import/export and experimental Netscape HTML bookmark import/export.</li>
+          <li>Added Release Channel subscriptions (Stable, Release Candidate, and Beta) for in-app update checks.</li>
+          <li>Improved Android share sheet integration for sharing links directly into Sitemarker.</li>
+          <li>Added WebAssembly (WASM) web builds, channel-tagged GHCR container images, and multi-architecture Linux packaging (amd64 and arm64).</li>
+          <li>Added configurable log levels and one-click diagnostic log export.</li>
+        </ul>
       </description>
     </release>
-    <release version="3.0.0" date="2024-12-31" type="stable" />
-    <release version="2.0.0" date="2024-03-31" type="stable" />
+    <release version="3.1.0" date="2025-07-29" type="stable">
+      <description>
+        <p>This version comes with usability improvements and brings automatic update checks back to Sitemarker.</p>
+        <ul>
+          <li>Importing, exporting, and viewing .omio files is now supported.</li>
+          <li>Added manual update checking.</li>
+          <li>UI, performance, and bug fixes.</li>
+          <li>Records are now soft-deleted as a step toward the Recycle Bin feature.</li>
+          <li>Database migrations for Sitemarker Sync and dependency updates.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="3.0.0" date="2024-12-31" type="stable"/>
+    <release version="2.0.0" date="2024-03-31" type="stable"/>
     <release version="1.2.3" date="2023-09-14" type="stable"/>
     <release version="1.2.2" date="2023-07-01" type="stable"/>
     <release version="1.2.1" date="2023-06-30" type="stable"/>
